@@ -110,6 +110,7 @@ const SPECS = [
   ['ERR_GRANT_ID_MISMATCH',    '10.5', 7, 'the certificate names a grant for a same-organization spawn, or none for a cross-organization one'],
   ['ERR_GRANT_MISSING',        '13.1', 7, 'cross-organizational spawn has no explicit grant'],
   ['ERR_GRANT_INVALID',        '13.2', 7, 'grant is malformed, mis-addressed or not validly signed'],
+  ['ERR_GRANT_REVOKED',        '13.4', 7, 'the grant was revoked by its Grantor'],
   ['ERR_GRANT_EXPIRED',        '13.2', 7, 'grant has expired, or is dated in the future'],
   ['ERR_GRANT_EXCEEDS_TEMPLATE','13.2', 7, 'grant allows scopes beyond the template it grants'],
   ['ERR_MAX_SPAWNS',           '13.2', 7, 'the document names more agents under a grant than MaxSpawns'],

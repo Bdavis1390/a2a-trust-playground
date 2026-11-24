@@ -30,7 +30,7 @@ import { KEY_USAGE, spiffeIdOf, parseCertificate as parseCert } from './x509.js'
 import { signEnvelope, privateKeyFromPem, contentHash } from './crypto-sign.js';
 import {
   childOf, parentOf, templateOf, spawnOf, inForceOf, setInForcePolicy, dropInForcePolicy, reissueThroughRegistry,
-  issueRaw, resignPolicy, spawnAcrossOrganizations, issueSecondChildWithNonce,
+  issueRaw, resignPolicy, spawnAcrossOrganizations, issueSecondChildWithNonce, publishRegistryState,
 } from './scenarios.js';
 import { describeCertificate } from './x509-explain.js';
 import { heldAgentKey } from './keystore.js';
@@ -1050,11 +1050,10 @@ const SABOTAGE = [
       // the grant's id (§13.4), and a relying party learns of it through the
       // revocation state the certificate already points to.
       await spawnAcrossOrganizations(d);
-      const revokedGrant = d.grant.body.grant_id;
-      for (const n of d.chain) {
-        if (n.role === 'agent' && spawnOf(n)?.grant_id === revokedGrant) d.crl.revoked.push(n.metadata.agent_id);
-      }
-      return 'crl.revoked'; } },
+      const registry = await Registry.fromDocument(d);
+      await registry.revokeGrant(d.grant.body.grant_id);
+      publishRegistryState(d, registry);
+      return 'crl.certificates'; } },
   { phase: 'GRANT', label: 'Certificate omits the grant it was issued under', section: '10.5', apply: async (d) => {
       // A cross-organizational child whose Agent Spawn extension names no
       // grant: nothing ties it to the grant, so §13.4 could never reach it.

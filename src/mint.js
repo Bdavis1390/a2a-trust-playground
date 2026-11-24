@@ -444,8 +444,31 @@ export class Registry {
     this.disabled = new Set();
     /** §14 — templates revoked as an identity, by Subject (crl.revoked): every certificate of each. */
     this.revokedSubjects = new Set();
+    /** §13.4 — grants their Grantor has revoked, by GrantID (crl.grants). */
+    this.revokedGrants = new Set();
     /** §12.4 — DELETED templates, kept for good (crl.deleted). */
     this.deletions = [];
+  }
+
+  /**
+   * §13.4 — "On revoking a grant the Registry MUST revoke, under Section 14,
+   * every unexpired certificate whose grant_id names it, and MUST refuse
+   * further spawn requests under it."
+   *
+   * @returns {Promise<string[]>} the serials revoked
+   */
+  async revokeGrant(grantId, { now = this.now } = {}) {
+    this.revokedGrants.add(grantId);
+    const revoked = [];
+    for (const [subject, issued] of this.issued) {
+      if (issued.grantId === grantId && issued.notAfter > now) {
+        await this.revokeCertificate({ serial: issued.serial, subject, reason: 'privilegeWithdrawn', now });
+        revoked.push(issued.serial);
+      }
+    }
+    await this.audit.append({ action: 'revoke_grant', outcome: 'ALLOWED',
+      detail: `grant ${grantId} revoked by its Grantor; ${revoked.length} certificate(s) issued under it revoked` }, now);
+    return revoked;
   }
 
   /** §12.4 — is this Subject a DELETED template's? */
@@ -684,11 +707,19 @@ export class Registry {
       const known = a !== null && typeof a === 'object'
         && await verifyOwnerSignature({ body: a.body, ownerSig: a.owner_sig, ownerCertPem: authorities.owner.cert_pem }).catch(() => false)
         && await verifyBody(a.body, a.pa_sig, paKey);
+      let grantId = null;
+      try { grantId = parseSpawnExtension(cert)?.grant_id ?? null; } catch { grantId = null; }
       registry.issued.set(subjectCN(cert), { serial: serialHex(cert), notAfter: cert.notAfter.value,
         signerRows: known ? [suiteForKey(ownerKey).type, suiteForKey(paKey).type] : null,
-        keySha256: await certKeySha256(cert) });
+        keySha256: await certKeySha256(cert), grantId });
     }
     registry.deletions = validateDeletions(structuredClone(doc.crl?.deleted ?? []));
+    // §13.4 — the grants revoked by their Grantor. An unreadable list is not empty.
+    const grants = doc.crl?.grants ?? [];
+    if (!Array.isArray(grants) || grants.some((g) => typeof g !== 'string' || !UUID_FORM.test(g))) {
+      throw new DenyError('ERR_GRANT_REVOKED', 'the document\'s list of revoked grants is unreadable — failing closed');
+    }
+    for (const g of grants) registry.revokedGrants.add(g);
     // §10.1 Check 2 reads both; an unreadable list is not an empty one (§15.1).
     for (const [list, into] of [[doc.crl?.disabled ?? [], registry.disabled], [doc.crl?.revoked ?? [], registry.revokedSubjects]]) {
       if (!Array.isArray(list) || list.some((s) => typeof s !== 'string')) {
@@ -829,7 +860,8 @@ export class Registry {
     if (prior && prior.notAfter > now) {
       await this.revokeCertificate({ serial: prior.serial, subject: body.subject, reason: 'superseded', now });
     }
-    this.issued.set(body.subject, { serial: serialHex(cert), notAfter, signerRows, keySha256: await certKeySha256(cert) });
+    this.issued.set(body.subject, { serial: serialHex(cert), notAfter, signerRows, keySha256: await certKeySha256(cert),
+      grantId: spawn?.grant_id ?? null });
     // §19.11 — the agent's key stays in the page's memory, beside its certificate.
     holdAgentKey(await toPem(cert), keys.privateKey);
     if (record) {
@@ -1036,6 +1068,9 @@ export class Registry {
           now, spawnsUnderGrant: under,
         });
         grantId = g.grant_id;
+        if (this.revokedGrants.has(grantId)) {
+          throw new DenyError('ERR_GRANT_REVOKED', `grant ${grantId} was revoked by its Grantor — no further spawns under it (§13.4)`);
+        }
       }
 
       // Step 3 — the policy in force for the parent, through its policy_ref.

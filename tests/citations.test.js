@@ -134,6 +134,7 @@ describeIfDraft('every cited clause exists in the draft', () => {
     ERR_GRANT_MISSING: 'Explicit Grant Requirement',
     ERR_GRANT_INVALID: 'Grant Structure',
     ERR_GRANT_EXPIRED: 'Grant Structure',
+    ERR_GRANT_REVOKED: 'Unilateral Revocation',
     ERR_GRANT_EXCEEDS_TEMPLATE: 'Grant Structure',
     ERR_MAX_SPAWNS: 'Grant Structure',
     ERR_SCOPE_ESCALATION: 'Scope Constraint',

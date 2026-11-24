@@ -46,13 +46,13 @@ import * as asn1js from 'asn1js';
 import {
   Certificate, AttributeTypeAndValue, BasicConstraints, ExtKeyUsage,
   Extension, GeneralName, GeneralSubtree, NameConstraints,
-  RelativeDistinguishedNames, CRLDistributionPoints, DistributionPoint,
+  RelativeDistinguishedNames, CRLDistributionPoints, DistributionPoint, AltName,
 } from 'pkijs';
 import { preimage } from './crypto-sign.js';
 import { signBody, verifyBody, publicKeyFromCertificate, signEnvelope } from './crypto-sign.js';
 import {
   TEMPLATE_EXT_OID, SPAWN_EXT_OID, assertTemplateMembers, parseCertificate, subjectCN, OID, KEY_USAGE,
-  MAX_SERIAL_OCTETS,
+  MAX_SERIAL_OCTETS, TRUST_DOMAIN,
 } from './x509.js';
 import {
   validateTimestamp, validateNonce, validateScopeSet, FRESHNESS_WINDOW_MS,
@@ -252,6 +252,7 @@ export async function issueCertificate({
   commonName, subjectPublicKey, issuer = null, isCa = false, notBefore, notAfter,
   template = null, spawn = null, keyUsageBits = null, serialBytes = SERIAL_RANDOM_OCTETS,
   serialOctets = null, revocationSource = true, criticalExtensions = true, selfSignKey = null,
+  uris = undefined,
 }) {
   const cert = new Certificate();
   cert.version = 2;                       // v3
@@ -287,6 +288,18 @@ export async function issueCertificate({
       extnValue: new ExtKeyUsage({ keyPurposes: [OID.clientAuth] }).toSchema().toBER(false),
     }));
     if (revocationSource) cert.extensions.push(crlDistributionPointsExtension());
+  }
+  // §7.1 — an agent certificate (it carries a template) names its SPIFFE ID,
+  // whose final path segment is the subject common name (§7.2). Tests pass
+  // `uris` to build certificates a relying party must refuse.
+  const sans = uris ?? (template ? [`spiffe://${TRUST_DOMAIN}/agent/${commonName}`] : []);
+  if (sans.length) {
+    cert.extensions.push(new Extension({
+      extnID: '2.5.29.17',
+      critical: false,   // the Subject DN is not empty (RFC 5280 §4.2.1.6)
+      extnValue: new AltName({ altNames: sans.map((value) => new GeneralName({ type: 6, value })) })
+        .toSchema().toBER(false),
+    }));
   }
   if (template) {
     const ext = jcsExtension(TEMPLATE_EXT_OID, template);

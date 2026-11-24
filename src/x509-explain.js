@@ -176,6 +176,11 @@ function describeExtension(ext) {
           summary: `permitted: ${permitted.map((p) => `${p.kind}:${p.value}`).join(' | ') || 'none'}`
                  + (excluded.length ? `; excluded: ${excluded.map((e) => `${e.kind}:${e.value}`).join(' | ')}` : '') };
       }
+      case '2.5.29.17': {
+        const names = (ext.parsedValue?.altNames ?? [])
+          .map((gn) => (gn.type === 6 ? `URI:${String(gn.value)}` : gn.type === 2 ? `DNS:${String(gn.value)}` : `type${gn.type}`));
+        return { ...base, value: names, summary: names.join(', ') || 'present' };
+      }
       case '2.5.29.31': {
         const uris = (ext.parsedValue?.distributionPoints ?? [])
           .flatMap((dp) => (Array.isArray(dp.distributionPoint) ? dp.distributionPoint : []))

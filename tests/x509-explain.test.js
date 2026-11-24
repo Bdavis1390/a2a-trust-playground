@@ -139,6 +139,13 @@ describe('extension decoding', () => {
     expect(d.agent_template.problem).toMatch(/not JCS/);
     expect(d.extensions.find((e) => e.oid === TEMPLATE_EXT_OID).views.conformant_validator).toMatch(/refused/);
   });
+  it('shows the SPIFFE ID in subjectAltName (§7.1), as OpenSSL does', async () => {
+    const d = await describeCertificate(read('agent-a.crt'));
+    const san = d.extensions.find((e) => e.name === 'subjectAltName');
+    expect(san.critical).toBe(false);
+    expect(san.summary).toBe(`URI:spiffe://a2a-playground.invalid/agent/${A}`);
+    expect(x509('agent-a.crt', '-ext', 'subjectAltName')).toContain(san.summary);
+  });
   it('decodes the CA name constraints, including the permitted dirName subtree', async () => {
     const d = await describeCertificate(read('ca-root.crt'));
     const nc = d.extensions.find((e) => e.name === 'nameConstraints');

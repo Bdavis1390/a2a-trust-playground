@@ -45,6 +45,8 @@ const SPECS = [
   ['ERR_KEY_TOO_SMALL',        '7.1',  2, 'public key is below the 128-bit security level'],
   ['ERR_SUBJECT_MISMATCH',     '7.2',  2, 'certificate subject does not name the agent the document claims'],
   ['ERR_UNKNOWN_CRITICAL_EXT', '7.1',  2, 'certificate carries a critical extension this validator does not recognise'],
+  ['ERR_SPIFFE_ID',            '7.1',  2, 'agent certificate does not carry exactly one valid SPIFFE ID in its CA\'s trust domain'],
+  ['ERR_SPIFFE_ID_MISMATCH',   '7.2',  2, 'the SPIFFE ID\'s final path segment is not the subject common name'],
   ['ERR_NAME_CONSTRAINT',      '7.1',  2, 'subject falls outside the issuing CA name constraints'],
   ['ERR_BASIC_CONSTRAINTS',    '7.1',  2, 'basicConstraints absent, or asserts a role the certificate may not hold'],
   ['ERR_WEAK_SIGNATURE',       '7.1',  2, 'certificate is signed with a digest weaker than SHA-256'],

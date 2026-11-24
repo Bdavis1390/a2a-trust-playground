@@ -597,6 +597,7 @@ const CERT_FIELD_FOR_CODE = {
   ERR_GRANT_ID_MISMATCH: 'spawn:grant_id', ERR_SPAWN_NOT_IN_POLICY: 'tpl:policy_ref',
   ERR_CERT_EXPIRED: 'validity', ERR_VALIDITY_EXCEEDS_TTL: 'validity', ERR_TTL_TOO_LONG: 'tpl:ttl_seconds',
   ERR_SUBJECT_MISMATCH: 'subject', ERR_NAME_CONSTRAINT: 'subject', ERR_AGENT_ID_FORMAT: 'subject',
+  ERR_SPIFFE_ID: 'ext:2.5.29.17', ERR_SPIFFE_ID_MISMATCH: 'ext:2.5.29.17',
   ERR_FORGED_ISSUER: 'issuer', ERR_CHAIN_INVALID: 'issuer', ERR_SELF_SIGNED: 'issuer',
   ERR_BASIC_CONSTRAINTS: 'ext:2.5.29.19', ERR_KEY_USAGE: 'ext:2.5.29.15',
   ERR_NO_REVOCATION_SOURCE: 'extensions', ERR_UNKNOWN_CRITICAL_EXT: 'extensions',

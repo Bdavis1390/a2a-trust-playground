@@ -70,6 +70,8 @@ describeIfDraft('every cited clause exists in the draft', () => {
     ERR_KEY_TOO_SMALL: 'Certificate Profile',
     ERR_SUBJECT_MISMATCH: 'Binding Identity to the Certificate',
     ERR_UNKNOWN_CRITICAL_EXT: 'Certificate Profile',
+    ERR_SPIFFE_ID: 'Certificate Profile',
+    ERR_SPIFFE_ID_MISMATCH: 'Binding Identity to the Certificate',
     ERR_NAME_CONSTRAINT: 'Certificate Profile',
     ERR_BASIC_CONSTRAINTS: 'Certificate Profile',
     ERR_WEAK_SIGNATURE: 'Certificate Profile',

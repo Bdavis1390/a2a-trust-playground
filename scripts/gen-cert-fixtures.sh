@@ -18,7 +18,8 @@
 #
 #   leaf  P-256; basicConstraints critical CA:FALSE; keyUsage critical
 #         digitalSignature; extendedKeyUsage critical clientAuth;
-#         cRLDistributionPoints (§14.4)
+#         cRLDistributionPoints (§14.4); agents carry exactly one URI SAN,
+#         their SPIFFE ID spiffe://a2a-playground.invalid/agent/<CN> (§7.1, §7.2)
 #         agents additionally carry the CRITICAL Agent Template extension (§8.2)
 #         and, for a child, the CRITICAL Agent Spawn extension (§10.5); both a
 #         DER OCTET STRING holding the UTF-8 JCS bytes — `DER:` in an OpenSSL
@@ -43,6 +44,8 @@ SPAWN_OID="1.3.6.1.4.1.67648.2"
 DRAFT03_TEMPLATE_OID="2.25.318754453516410815925104555075461256891"
 DN_PREFIX="/C=US/O=PhalanxAI A2A Playground/OU=DEMO ONLY - NOT FOR PRODUCTION"
 CDP="URI:http://crl.a2a-playground.invalid/ca.crl"
+# §7.1 — the trust domain the playground's CA serves.
+TRUST_DOMAIN="a2a-playground.invalid"
 
 # Agents are identified by RFC 9562 UUIDs (§7.2). One v4, one v7, so the
 # fixtures exercise both versions the validator must accept.
@@ -89,6 +92,9 @@ OU=DEMO ONLY - NOT FOR PRODUCTION
 CNF
 
 # leaf_cnf FILE TEMPLATE_HEX_OR_EMPTY [extra config lines]
+# An agent leaf names its SPIFFE ID; SAN_ID is the agent it names (AGENT_A
+# unless set), and an empty SAN_ID leaves the URI SAN out (authorities). Set
+# it in a subshell: in sh, an assignment before a function call can outlive it.
 leaf_cnf () {
   {
     echo "[v3]"
@@ -97,6 +103,7 @@ leaf_cnf () {
     echo "extendedKeyUsage=critical,clientAuth"
     echo "subjectKeyIdentifier=hash"
     echo "crlDistributionPoints=$CDP"
+    if [ -n "${SAN_ID-$AGENT_A}" ]; then echo "subjectAltName=URI:spiffe://$TRUST_DOMAIN/agent/${SAN_ID-$AGENT_A}"; fi
     if [ -n "$2" ]; then echo "$TEMPLATE_OID=critical,DER:$2"; fi
     if [ $# -ge 3 ]; then printf '%s\n' "$3"; fi
   } > "$1"
@@ -133,8 +140,8 @@ issue () {
 
 # ── The conforming chain ────────────────────────────────────────────────────
 leaf_cnf agent-a.cnf "$TEMPLATE_A"
-leaf_cnf agent-b.cnf "$TEMPLATE_B" "$SPAWN_OID=critical,DER:$SPAWN_B"
-leaf_cnf authority.cnf ""
+( SAN_ID=$AGENT_B; leaf_cnf agent-b.cnf "$TEMPLATE_B" "$SPAWN_OID=critical,DER:$SPAWN_B" )
+( SAN_ID=; leaf_cnf authority.cnf "" )
 issue agent-a "$AGENT_A" ec256 agent-a.cnf
 issue agent-b "$AGENT_B" ec256 agent-b.cnf
 # §9.2 requires the Owner and Policy Authority to hold independent keys.
@@ -265,6 +272,17 @@ issue ttl-too-long "$AGENT_A" ec256 ttl-too-long.cnf -days 9
 # A root orchestrator carrying an Agent Spawn extension — MUST be refused as a root (§10.5).
 leaf_cnf root-with-spawn.cnf "$TEMPLATE_A" "$SPAWN_OID=critical,DER:$SPAWN_B"
 issue root-with-spawn "$AGENT_A" ec256 root-with-spawn.cnf
+
+# §7.1 — no URI SAN; two; a trust domain other than the CA's. §7.2 — a final
+# path segment that names another agent than the Subject CN.
+( SAN_ID=; leaf_cnf spiffe-none.cnf "$TEMPLATE_A" )
+issue spiffe-none "$AGENT_A" ec256 spiffe-none.cnf
+( SAN_ID=; leaf_cnf spiffe-two.cnf "$TEMPLATE_A" "subjectAltName=URI:spiffe://$TRUST_DOMAIN/agent/$AGENT_A,URI:spiffe://$TRUST_DOMAIN/agent/$AGENT_A" )
+issue spiffe-two "$AGENT_A" ec256 spiffe-two.cnf
+( SAN_ID=; leaf_cnf spiffe-wrong-td.cnf "$TEMPLATE_A" "subjectAltName=URI:spiffe://example.org/agent/$AGENT_A" )
+issue spiffe-wrong-td "$AGENT_A" ec256 spiffe-wrong-td.cnf
+( SAN_ID=$AGENT_B; leaf_cnf spiffe-mismatch.cnf "$TEMPLATE_A" )
+issue spiffe-mismatch "$AGENT_A" ec256 spiffe-mismatch.cnf
 
 # Two Agent Template extensions (§8.2: refuse rather than choose).
 # OpenSSL refuses to write a duplicate extension, so this one is assembled by

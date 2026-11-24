@@ -14,6 +14,7 @@ import {
   parseCertificate, subjectCN, issuerCN, isSelfSigned, publicKeyInfo, validateCertificate, validateAnchor,
   parseTemplateExtension, parseSpawnExtension, assertValidityWithinTtl, assertSerialEntropy, assertSerialEncoding,
   normalizeOid, spkiHex, TEMPLATE_EXT_OID, SPAWN_EXT_OID, WEBAUTHN_OWNER_KP_OID, MIN_RSA_BITS,
+  TRUST_DOMAIN, spiffeIdOf,
 } from '../src/x509.js';
 import { issueCertificate, generateKeyPair, toPem, mintChain, newAgentId } from '../src/mint.js';
 import { templateFor } from '../src/defaults.js';
@@ -78,6 +79,72 @@ describe('§17.1 — the extension OIDs sit under Private Enterprise Number 6764
   it('refuses a -03 certificate: its 2.25 Agent Template extension is an unknown critical extension', async () => {
     const e = await refuses('ERR_UNKNOWN_CRITICAL_EXT', validate('draft03-agent.crt'));
     expect(e.detail).toContain(DRAFT03_TEMPLATE_OID);
+  });
+});
+
+describe('§7.1, §7.2 — the SPIFFE ID in subjectAltName', () => {
+  let keys, issuer, base, now, later;
+  beforeAll(async () => {
+    keys = await generateKeyPair();
+    issuer = { commonName: 'A2A-Trust-Playground-CA', privateKey: await privateKeyFromPem(read('ca-root.key')) };
+    base = parseTemplateExtension(parseCertificate(read('agent-a.crt')));
+    now = new Date(); later = new Date(now.getTime() + 3600_000);
+  });
+  const mint = (uris) => issueCertificate({ commonName: A, subjectPublicKey: keys.publicKey, issuer,
+    notBefore: now, notAfter: later, template: base, uris }).then(toPem);
+  const check = (certPem, extra = {}) => validateCertificate({ certPem, caPem: ca, agentId: A, ...extra });
+
+  it('the playground CA serves the trust domain a2a-playground.invalid', () => expect(TRUST_DOMAIN).toBe('a2a-playground.invalid'));
+  it('OpenSSL-built agents carry exactly one URI SAN, spiffe://<trust domain>/agent/<Subject CN>, and validate', async () => {
+    expect(spiffeIdOf(parseCertificate(read('agent-a.crt')))).toBe(`spiffe://a2a-playground.invalid/agent/${A}`);
+    expect(spiffeIdOf(parseCertificate(read('agent-b.crt')))).toBe(`spiffe://a2a-playground.invalid/agent/${B}`);
+    await validate('agent-a.crt');
+    await validate('agent-b.crt', B);
+  });
+  it('the page mints the SPIFFE ID on the template certificate and on the spawned child', async () => {
+    const parent = newAgentId(); const child = newAgentId();
+    const m = await mintChain({
+      parent: templateFor({ subject: parent, scopes: ['a:b'], permittedOperations: ['spawn'], canSpawn: [child], maxChildren: 1 }),
+      child: templateFor({ subject: child, scopes: ['a:b'] }),
+    });
+    expect(spiffeIdOf(parseCertificate(m.agents[0].cert_pem))).toBe(`spiffe://a2a-playground.invalid/agent/${parent}`);
+    expect(spiffeIdOf(parseCertificate(m.agents[1].cert_pem))).toBe(`spiffe://a2a-playground.invalid/agent/${child}`);
+  });
+  it('the final path segment is what §7.2 binds; the /agent/ prefix is not required', async () =>
+    check(await mint([`spiffe://a2a-playground.invalid/${A}`])));
+  for (const [f, code, why] of [
+    ['spiffe-none.crt', 'ERR_SPIFFE_ID', 'no URI SAN'],
+    ['spiffe-two.crt', 'ERR_SPIFFE_ID', 'two URI SANs'],
+    ['spiffe-wrong-td.crt', 'ERR_SPIFFE_ID', 'a trust domain other than the CA\'s'],
+    ['spiffe-mismatch.crt', 'ERR_SPIFFE_ID_MISMATCH', 'final segment names another agent (§7.2)'],
+  ]) it(`${f} → ${code} (${why})`, () => refuses(code, validate(f)));
+  for (const [name, uri] of [
+    ['another scheme', `https://a2a-playground.invalid/agent/${A}`],
+    ['an uppercase scheme (§2: the scheme is spiffe)', `SPIFFE://a2a-playground.invalid/agent/${A}`],
+    ['an uppercase trust domain (§2.1)', `spiffe://A2A-playground.invalid/agent/${A}`],
+    ['an empty trust domain', `spiffe:///agent/${A}`],
+    ['userinfo in the authority', ['spiffe://', 'name', '@', 'a2a-playground.invalid/agent/', A].join('')],
+    ['a port', `spiffe://a2a-playground.invalid:443/agent/${A}`],
+    ['a trailing slash (§2.2)', `spiffe://a2a-playground.invalid/agent/${A}/`],
+    ['an empty segment (§2.2)', `spiffe://a2a-playground.invalid//${A}`],
+    ['a dot segment (§2.2)', `spiffe://a2a-playground.invalid/./${A}`],
+    ['a dot-dot segment (§2.2)', `spiffe://a2a-playground.invalid/x/../${A}`],
+    ['percent-encoding (§2.2)', `spiffe://a2a-playground.invalid/agent%2F${A}`],
+    ['a query', `spiffe://a2a-playground.invalid/agent/${A}?x=1`],
+    ['a fragment', `spiffe://a2a-playground.invalid/agent/${A}#f`],
+  ]) it(`refuses a URI SAN that is not a valid SPIFFE ID: ${name}`, async () => {
+    const e = await refuses('ERR_SPIFFE_ID', check(await mint([uri])));
+    expect(e.detail).toMatch(/not a valid SPIFFE ID/);
+  });
+  it('refuses an agent whose SPIFFE ID has no path at all — no final segment to bind', async () =>
+    refuses('ERR_SPIFFE_ID_MISMATCH', check(await mint(['spiffe://a2a-playground.invalid']))));
+  it('a relying party configured with another trust domain for this CA refuses the certificate', async () => {
+    const e = await refuses('ERR_SPIFFE_ID', check(read('agent-a.crt'), { trustDomain: 'example.org' }));
+    expect(e.detail).toMatch(/trust domain/);
+  });
+  it('authority certificates are not agent certificates and carry no SPIFFE ID', async () => {
+    expect(spiffeIdOf(parseCertificate(read('owner.crt')))).toBeNull();
+    await validate('owner.crt', 'owner-authority', 'authority');
   });
 });
 

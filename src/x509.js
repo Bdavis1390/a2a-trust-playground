@@ -174,6 +174,63 @@ function extensions(cert, oid) {
   return (cert.extensions ?? []).filter((e) => e.extnID === oid);
 }
 
+// ── The SPIFFE ID (§7.1, §7.2) ──────────────────────────────────────────────
+
+/** §7.1 — the trust domain this relying party has configured for the playground's CA. */
+export const TRUST_DOMAIN = 'a2a-playground.invalid';
+
+/**
+ * SPIFFE-ID §2: the scheme is `spiffe`; the trust domain (§2.1) is lowercase
+ * [a-z0-9._-], with no userinfo, port or percent-encoding; each path segment
+ * (§2.2) is [a-zA-Z0-9._-], none empty, no trailing slash; no query or
+ * fragment. Read strictly: an uppercase scheme or trust domain is refused.
+ */
+const SPIFFE_ID = /^spiffe:\/\/([a-z0-9._-]+)((?:\/[A-Za-z0-9._-]+)*)$/;
+
+/** Every URI in the certificate's subjectAltName extensions, in order. */
+function uriSans(cert) {
+  return extensions(cert, '2.5.29.17')
+    .flatMap((e) => e.parsedValue?.altNames ?? [])
+    .filter((n) => n.type === 6)
+    .map((n) => String(n.value));
+}
+
+/** The certificate's one URI SAN, or null when it carries none or several. */
+export function spiffeIdOf(cert) {
+  const uris = uriSans(cert);
+  return uris.length === 1 ? uris[0] : null;
+}
+
+/**
+ * §7.1 — an agent certificate carries exactly one URI in subjectAltName, a
+ * valid SPIFFE ID in the trust domain configured for its CA. §7.2 — its final
+ * path segment is identical to the subject common name. Nothing here
+ * authorizes by the SPIFFE ID; the checks read the common name.
+ */
+export function assertSpiffeId(cert, trustDomain = TRUST_DOMAIN) {
+  const uris = uriSans(cert);
+  if (uris.length !== 1) {
+    throw new DenyError('ERR_SPIFFE_ID', uris.length
+      ? `subjectAltName carries ${uris.length} URIs; an agent certificate carries exactly one SPIFFE ID`
+      : 'subjectAltName carries no URI; an agent certificate carries exactly one SPIFFE ID');
+  }
+  const m = SPIFFE_ID.exec(uris[0]);
+  const segments = m ? m[2].split('/').slice(1) : [];
+  if (!m || segments.some((s) => s === '.' || s === '..')) {
+    // The URI is attacker-controlled bytes; it is not echoed.
+    throw new DenyError('ERR_SPIFFE_ID', 'the URI in subjectAltName is not a valid SPIFFE ID');
+  }
+  if (m[1] !== trustDomain) {
+    throw new DenyError('ERR_SPIFFE_ID',
+      `SPIFFE ID trust domain ${m[1]} is not the one configured for this CA (${trustDomain})`);
+  }
+  if (segments.at(-1) !== subjectCN(cert)) {
+    throw new DenyError('ERR_SPIFFE_ID_MISMATCH',
+      'the SPIFFE ID\'s final path segment is not the subject common name');
+  }
+  return uris[0];
+}
+
 // ── Keys ────────────────────────────────────────────────────────────────────
 
 function bitLength(bytes) {
@@ -724,7 +781,9 @@ export async function validateAnchor(caPem, { now = new Date() } = {}) {
  * @param {'agent'|'authority'} [opts.role]  agents carry the Agent Template extension; authorities do not
  * @returns {Promise<{cert: Certificate, key: object, template: object|null, spawn: object|null}>}
  */
-export async function validateCertificate({ certPem, caPem = null, caCert = null, agentId, now = new Date(), role = 'agent' }) {
+export async function validateCertificate({
+  certPem, caPem = null, caCert = null, agentId, now = new Date(), role = 'agent', trustDomain = TRUST_DOMAIN,
+}) {
   const cert = parseCertificate(certPem);
   const ca = caCert ?? parseCertificate(caPem);
 
@@ -780,6 +839,7 @@ export async function validateCertificate({ certPem, caPem = null, caCert = null
 
   const key = assertKeyStrength(cert);
   assertRevocationSource(cert);
+  if (role === 'agent') assertSpiffeId(cert, trustDomain);
 
   // Content last: the signature has verified, so the extension is now the CA's
   // statement rather than the presenter's (§8.2).

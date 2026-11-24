@@ -36,7 +36,10 @@ import {
   validateTtl, validateTimestamp, validateNonce, assertFlatObject, parseJsonStrict,
   JsonSyntaxError, MAX_CHILDREN,
 } from './validate-input.js';
-import { canonicalize, TEMPLATE_FIELDS, SPAWN_FIELDS, SPAWN_OPTIONAL_FIELDS } from './canonical.js';
+import {
+  canonicalize, TEMPLATE_FIELDS, TEMPLATE_OPTIONAL_FIELDS, SPAWN_FIELDS, SPAWN_OPTIONAL_FIELDS,
+} from './canonical.js';
+import { validateHoursPair } from './hours.js';
 import { bytesToHex } from './encoding.js';
 
 /** OID 2.5.4.3 — commonName. */
@@ -640,7 +643,7 @@ export function assertTemplateMembers(t, code = 'ERR_TEMPLATE_EXT_INVALID') {
     throw new DenyError(code, 'template is not a JSON object');
   }
   assertFlatObject(t, 'template');
-  assertExactMembers(t, TEMPLATE_FIELDS, code, 'Agent Template');
+  assertExactMembers(t, TEMPLATE_FIELDS, code, 'Agent Template', TEMPLATE_OPTIONAL_FIELDS);
   try {
     validateUuid(t.subject, 'subject');
     validateText(t.owner, 'owner');
@@ -667,6 +670,8 @@ export function assertTemplateMembers(t, code = 'ERR_TEMPLATE_EXT_INVALID') {
     }
     validateReference(t.policy_ref, 'policy_ref');
     validateTtl(t.ttl_seconds, 'ttl_seconds');
+    // §8.4 — AllowedHours and its zone, together or not at all.
+    validateHoursPair(t, 'allowed_hours', 'allowed_hours_zone');
   } catch (e) {
     // Member-level refusals keep their own clause (scope syntax is §10.3, the
     // TTL cap is §9.4, the identifier form is §7.2); everything else takes the

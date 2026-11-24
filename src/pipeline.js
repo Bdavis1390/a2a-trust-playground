@@ -43,6 +43,7 @@ import {
   assertNotRevoked, assertSpawnPermitted, assertSpawnInPolicy, assertScopeSubset, validateGrant,
 } from './bounds.js';
 import { AuditChain } from './audit-chain.js';
+import { assertWithinHours } from './hours.js';
 
 export const DRAFT = 'draft-tonyai-a2a-trust-04';
 
@@ -475,6 +476,10 @@ export async function runPipeline({ document, now = new Date(), version = '1.0.0
         throw new DenyError('ERR_SCHEMA_VIOLATION', 'requested_scopes must be an array of scopes');
       }
       const a = byId.get(node.metadata.agent_id);
+      // §8.4 — this agent's request is the action being authorized: its
+      // AllowedHours and the Hours of its policy in force, against this
+      // relying party's clock. Only the acting agent; not its ancestors.
+      assertWithinHours({ template: a.template, policy: inForce.get(node.metadata.agent_id) ?? null, now });
       assertScopeSubset(node.requested_scopes, a.template.allowed_scopes, { label: 'requested' });
       if (grantScopes.has(node.metadata.agent_id)) {
         assertScopeSubset(node.requested_scopes, grantScopes.get(node.metadata.agent_id), { label: 'requested (under the grant)' });

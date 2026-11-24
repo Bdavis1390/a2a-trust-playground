@@ -62,6 +62,7 @@ import {
   assertEnvelope, assertFieldGuard, assertRequiredFields, assertWithinTemplateBounds,
 } from './policy.js';
 import { AuditChain, spawnEntry } from './audit-chain.js';
+import { assertWithinHours, hoursWithin, validateWindows } from './hours.js';
 import { DenyError } from './errors.js';
 import { bytesToBase64 } from './encoding.js';
 
@@ -567,7 +568,16 @@ export class Registry {
   async adoptPolicy(body, { template = null, now = this.now } = {}) {
     assertFieldGuard(body);
     assertRequiredFields(body);
-    if (template) assertWithinTemplateBounds(body, template);
+    if (template) {
+      assertWithinTemplateBounds(body, template);
+      // §8.3 SHOULD, as the Policy Authority's gate: Hours that state time
+      // outside AllowedHours can never be used, so they are not countersigned.
+      if ('allowed_hours' in template && 'hours' in body
+          && !hoursWithin(validateWindows(body.hours, 'hours'), validateWindows(template.allowed_hours, 'allowed_hours'))) {
+        throw new DenyError('ERR_HOURS_EXCEED_TEMPLATE',
+          'the policy states Hours outside the template\'s AllowedHours; that time could never be used');
+      }
+    }
     const current = this.policies.get(body.subject);
     if (current && body.version <= current.version) {
       throw new DenyError('ERR_POLICY_VERSION',
@@ -679,6 +689,10 @@ export class Registry {
         throw new DenyError('ERR_SPAWN_STALE',
           `request timestamp is ${s} s in the ${offsetMs < 0 ? 'past' : 'future'}; the window is 60 s`);
       }
+
+      // §8.4 — the spawn is the parent's action: its AllowedHours and the Hours
+      // of its policy in force, against this Registry's clock.
+      assertWithinHours({ template: parentTemplate, policy: this.policyInForce(parentTemplate.policy_ref), now });
 
       // Step 1 — §10.1 Check 1, from the parent's certificate, never from the request.
       assertCanSpawn(parentTemplate, body.subject);

@@ -127,8 +127,8 @@ describe('§11.3 — one signature is never enough', () => {
 
 describe('§11.4 — the field guard makes the split real', () => {
   it('knows which template members are immutable', () => {
-    expect([...IMMUTABLE_CERT_FIELDS].sort()).toEqual(['allowed_scopes', 'can_spawn', 'max_children',
-      'permitted_operations', 'policy_ref', 'ttl_seconds']);
+    expect([...IMMUTABLE_CERT_FIELDS].sort()).toEqual(['allowed_hours', 'allowed_hours_zone', 'allowed_scopes',
+      'can_spawn', 'max_children', 'permitted_operations', 'policy_ref', 'ttl_seconds']);
   });
   for (const field of ['can_spawn', 'max_children', 'allowed_scopes', 'permitted_operations', 'ttl_seconds', 'policy_ref']) {
     it(`refuses a policy touching ${field}`, async () => {

@@ -35,7 +35,10 @@
  * signature and is reported distinctly.
  */
 
-import { ENVELOPE_FIELDS, POLICY_FIELDS, REQUIRED_POLICY_FIELDS, TEMPLATE_FIELDS } from './canonical.js';
+import {
+  ENVELOPE_FIELDS, POLICY_FIELDS, REQUIRED_POLICY_FIELDS, TEMPLATE_FIELDS, TEMPLATE_OPTIONAL_FIELDS,
+} from './canonical.js';
+import { validateHoursPair } from './hours.js';
 import { verifyBody, publicKeyFromCertificate, contentHash } from './crypto-sign.js';
 import { parseCertificate, subjectCN, spkiHex } from './x509.js';
 import {
@@ -49,7 +52,7 @@ import { DenyError } from './errors.js';
  * members of the Agent Template extension that §11.4 does not list.
  */
 export const IMMUTABLE_CERT_FIELDS = new Set(
-  TEMPLATE_FIELDS.filter((f) => !POLICY_FIELDS.includes(f)),
+  [...TEMPLATE_FIELDS, ...TEMPLATE_OPTIONAL_FIELDS].filter((f) => !POLICY_FIELDS.includes(f)),
 );
 
 /** True when the document carries a policy envelope at all. */
@@ -123,6 +126,8 @@ export function assertRequiredFields(body) {
   }
   validateTimestamp(body.issued_at, 'issued_at');
   if ('not_after' in body) validateTimestamp(body.not_after, 'not_after');
+  // §8.4 — Hours and HoursZone, together or not at all.
+  validateHoursPair(body, 'hours', 'hours_zone');
   if (!Number.isInteger(body.version) || body.version < 0) {
     throw new DenyError('ERR_POLICY_VERSION', 'policy version is REQUIRED and must be a non-negative integer');
   }
@@ -149,6 +154,12 @@ export function assertWithinTemplateBounds(body, template) {
   if (excess.length > 0) {
     throw new DenyError('ERR_POLICY_EXCEEDS_TEMPLATE',
       `policy grants [${excess.join(', ')}] beyond template AllowedScopes [${template.allowed_scopes.join(', ')}]`);
+  }
+  // §8.4 — where the template carries AllowedHours, HoursZone equals its zone,
+  // so a bound between the two windows is decided on local times alone.
+  if ('allowed_hours' in template && 'hours_zone' in body && body.hours_zone !== template.allowed_hours_zone) {
+    throw new DenyError('ERR_HOURS_ZONE_MISMATCH',
+      `policy HoursZone ${body.hours_zone} is not the template's AllowedHoursZone ${template.allowed_hours_zone}`);
   }
   if ('spawn_targets' in body) {
     const permitted = new Set(template.can_spawn);

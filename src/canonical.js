@@ -34,11 +34,13 @@
 /** Depth cap — fail closed rather than blow the stack on hostile nesting. */
 const MAX_DEPTH = 64;
 
-/** §8.2 Table 5 — the Agent Template extension. All REQUIRED. */
+/** §8.2 Table 5 — the Agent Template extension's REQUIRED members... */
 export const TEMPLATE_FIELDS = Object.freeze([
   'subject', 'owner', 'org_id', 'permitted_operations', 'allowed_scopes',
   'can_spawn', 'max_children', 'policy_ref', 'ttl_seconds',
 ]);
+/** ...and the two OPTIONAL ones, present together or not at all (§8.4). */
+export const TEMPLATE_OPTIONAL_FIELDS = Object.freeze(['allowed_hours', 'allowed_hours_zone']);
 
 /** §10.5 Table 7 — the Agent Spawn extension: the three members REQUIRED whenever it is present... */
 export const SPAWN_FIELDS = Object.freeze(['parent_agent_id', 'spawned_at', 'spawn_nonce']);
@@ -60,6 +62,7 @@ export const AUDIT_SPAWN_OPTIONAL_FIELDS = Object.freeze(['grant_id', 'reason'])
 /** §11.4 Table 8 — the dynamic policy document. */
 export const POLICY_FIELDS = Object.freeze([
   'subject', 'owner', 'org_id', 'scopes', 'spawn_targets', 'version', 'issued_at', 'not_after',
+  'hours', 'hours_zone',
 ]);
 export const REQUIRED_POLICY_FIELDS = Object.freeze([
   'subject', 'owner', 'org_id', 'scopes', 'version', 'issued_at',

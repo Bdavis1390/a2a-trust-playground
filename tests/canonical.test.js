@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  canonicalize, CanonicalError, TEMPLATE_FIELDS, SPAWN_FIELDS, POLICY_FIELDS,
+  canonicalize, CanonicalError, TEMPLATE_FIELDS, TEMPLATE_OPTIONAL_FIELDS, SPAWN_FIELDS, POLICY_FIELDS,
   REQUIRED_POLICY_FIELDS, GRANT_FIELDS, ENVELOPE_FIELDS,
 } from '../src/canonical.js';
 import * as canonical from '../src/canonical.js';
@@ -63,16 +63,17 @@ describe('divergence from a language default serializer', () => {
   });
 });
 
-describe('the -03 field sets', () => {
-  it('the Agent Template extension has exactly the nine members of Table 5', () => {
+describe('the -04 field sets', () => {
+  it('the Agent Template extension has the nine REQUIRED members of Table 5, and the two OPTIONAL ones (§8.4)', () => {
     expect([...TEMPLATE_FIELDS].sort()).toEqual(['allowed_scopes', 'can_spawn', 'max_children', 'org_id',
       'owner', 'permitted_operations', 'policy_ref', 'subject', 'ttl_seconds']);
+    expect([...TEMPLATE_OPTIONAL_FIELDS].sort()).toEqual(['allowed_hours', 'allowed_hours_zone']);
   });
   it('the Agent Spawn extension has exactly the three members of Table 6', () => {
     expect([...SPAWN_FIELDS].sort()).toEqual(['parent_agent_id', 'spawn_nonce', 'spawned_at']);
   });
-  it('the policy document is exactly §11.4 Table 7', () => {
-    expect([...POLICY_FIELDS].sort()).toEqual(['issued_at', 'not_after', 'org_id', 'owner', 'scopes',
+  it('the policy document is exactly §11.4 Table 8', () => {
+    expect([...POLICY_FIELDS].sort()).toEqual(['hours', 'hours_zone', 'issued_at', 'not_after', 'org_id', 'owner', 'scopes',
       'spawn_targets', 'subject', 'version']);
     expect([...REQUIRED_POLICY_FIELDS].sort()).toEqual(['issued_at', 'org_id', 'owner', 'scopes', 'subject', 'version']);
   });

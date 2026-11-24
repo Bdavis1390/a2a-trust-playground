@@ -55,10 +55,11 @@ TEMPLATE_OID = x509.ObjectIdentifier("1.3.6.1.4.1.67648.1")
 SPAWN_OID = x509.ObjectIdentifier("1.3.6.1.4.1.67648.2")
 TEMPLATE_FIELDS = ["subject", "owner", "org_id", "permitted_operations", "allowed_scopes",
                    "can_spawn", "max_children", "policy_ref", "ttl_seconds"]
+TEMPLATE_OPTIONAL_FIELDS = ["allowed_hours", "allowed_hours_zone"]  # together or not at all (§8.2, §8.4)
 SPAWN_FIELDS = ["parent_agent_id", "spawned_at", "spawn_nonce"]
 SPAWN_OPTIONAL_FIELDS = ["grant_id"]          # present exactly when the spawn crossed organizations (§10.5)
 POLICY_FIELDS = ["subject", "owner", "org_id", "scopes", "spawn_targets", "version",
-                 "issued_at", "not_after"]
+                 "issued_at", "not_after", "hours", "hours_zone"]
 GRANT_FIELDS = ["grant_id", "grantor", "grantee", "template", "allowed_scopes", "issued_at", "ttl_seconds", "max_spawns"]
 # §10.4 Table 6 — the audit log entry for a spawn event.
 AUDIT_SPAWN_FIELDS = ["spawning_agent_id", "child_template_id", "requested_scopes", "granted_scopes",
@@ -204,7 +205,9 @@ for aid, cert in certs.items():
         continue
     check(f"agent {aid[:8]}… extension is critical", critical is True)
     check(f"agent {aid[:8]}… extension bytes are their own JCS form", jcs(obj) == text)
-    check(f"agent {aid[:8]}… carries exactly the nine members of Table 5", sorted(obj) == sorted(TEMPLATE_FIELDS))
+    optional = [f for f in TEMPLATE_OPTIONAL_FIELDS if f in obj]
+    check(f"agent {aid[:8]}… carries the nine REQUIRED members of Table 5, and the OPTIONAL pair together or not at all",
+          sorted(obj) == sorted(TEMPLATE_FIELDS + optional) and len(optional) in (0, 2))
     check(f"agent {aid[:8]}… members are flat: strings, integers, arrays of strings (§3)",
           all(isinstance(v, str) or (isinstance(v, int) and not isinstance(v, bool))
               or (isinstance(v, list) and all(isinstance(x, str) for x in v)) for v in obj.values()))

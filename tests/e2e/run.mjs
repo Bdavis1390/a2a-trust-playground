@@ -132,6 +132,7 @@ const EXPECTED = {
   'Spawn a non-whitelisted child': 'ERR_CHILD_NOT_WHITELISTED',
   'Parent may not spawn at all': 'ERR_SPAWN_NOT_PERMITTED',
   'Policy in force omits the child': 'ERR_SPAWN_NOT_IN_POLICY',
+  'Outside its hours': 'ERR_OUTSIDE_HOURS',
   'MaxChildren above CanSpawn': 'ERR_MAX_CHILDREN_EXCEEDS_CAN_SPAWN',
   'Widen policy past the ceiling': 'ERR_POLICY_EXCEEDS_TEMPLATE',
   'Sign with one key only': 'ERR_PA_SIG_MISSING',
@@ -204,6 +205,7 @@ await editDocument("const c = d.chain.find((n) => n.metadata?.parent_agent_id); 
 await click('Validate');
 const redCode = await code();
 ok('red edit: a hand-widened request is REFUSED', await verdict() === 'DENIED' && redCode === 'ERR_SCOPE_ESCALATION', `got ${redCode}`);
+ok('the verdict names the clock it used: the page clock', await page.evaluate(() => /\(page clock\)$/.test(document.querySelector('.banner-code')?.textContent || '')));
 ok('red edit: the refusal cites §10.3', await page.evaluate(() => (document.querySelector('.banner-code')?.textContent || '').includes('§10.3')));
 ok('red edit: the walk names DELEGATION', (await flow()).some((f) => f === 'DELEGATION=REFUSED'), (await flow()).join(' '));
 ok('red edit: the editor line is marked', await page.evaluate(() => !!document.querySelector('#gutter .g-line.bad')));

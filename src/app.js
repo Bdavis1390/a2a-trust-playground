@@ -267,6 +267,8 @@ function failureLocation(result) {
     ERR_CHILD_NOT_WHITELISTED: 'chain[1].cert_pem',
     ERR_SPAWN_NOT_PERMITTED: 'chain[1].cert_pem',
     ERR_SPAWN_NOT_IN_POLICY: 'policies',
+    ERR_OUTSIDE_HOURS: 'policies',
+    ERR_HOURS_ZONE_MISMATCH: 'policies',
     ERR_GRANT_ID_MISMATCH: 'chain[2].cert_pem',
     ERR_SCOPE_ESCALATION: 'chain[2].cert_pem',
     ERR_EMPTY_SCOPES: 'chain[2].requested_scopes',
@@ -392,7 +394,7 @@ function renderVerdict(result) {
       ? `AUDIT CHAIN SEALED · SCOPES WITHIN BOUNDS · ${adv} ADVISORY (§${result.advisories[0].section}, SHOULD NOT — NOT A REFUSAL)`
       : 'AUDIT CHAIN SEALED · SCOPES WITHIN BOUNDS'));
     inner.appendChild(el('div', 'banner-code',
-      `${result.audit.head_hash?.slice(0, 16) ?? ''} · ${result.generated_at}`));
+      `${result.audit.head_hash?.slice(0, 16) ?? ''} · ${result.generated_at} (page clock)`));
   } else {
     const failed = result.stages.find((s) => s.result === 'DENY');
     const atIssuance = result.refused_at === 'issuance';
@@ -402,7 +404,7 @@ function renderVerdict(result) {
     inner.appendChild(el('div', 'banner-main', atIssuance ? 'NOT ISSUED' : 'DENIED'));
     inner.appendChild(el('div', 'banner-sub', (failed?.detail ?? '').toUpperCase()));
     // The most screenshot-able element on the page.
-    inner.appendChild(el('div', 'banner-code', `${result.banner} · ${result.generated_at}`));
+    inner.appendChild(el('div', 'banner-code', `${result.banner} · ${result.generated_at} (page clock)`));
   }
 }
 
@@ -1085,6 +1087,14 @@ const SABOTAGE = [
       // target. The document then says the Registry could not have passed
       // step 3 for the child it carries.
       await setInForcePolicy(d, parentOf(d).metadata.agent_id, { spawn_targets: [] });
+      return 'policies'; } },
+  { phase: 'BOUNDS', label: 'Outside its hours', section: '8.4', apply: async (d) => {
+      // The acting agent's policy in force gains Hours: one whole day in UTC,
+      // three days from today, so the page clock is outside it when Validate
+      // runs. The relying party reads the time from its own clock (§8.4).
+      const days = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+      const day = days[((new Date().getUTCDay() + 6) % 7 + 3) % 7];
+      await setInForcePolicy(d, childOf(d).metadata.agent_id, { hours: [`${day} 00:00-00:00`], hours_zone: 'UTC' });
       return 'policies'; } },
   { phase: 'BOUNDS', label: 'MaxChildren above CanSpawn', section: '8.1', apply: async (d) => {
       // A template defines one agent, so a cap above the number of children

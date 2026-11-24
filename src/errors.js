@@ -32,6 +32,7 @@ const SPECS = [
   ['ERR_SCHEMA_VIOLATION',     null,   1, 'document does not match the schema'],
   ['ERR_FIELD_CHARSET',        null,   1, 'field contains characters outside its allowlist'],
   ['ERR_SCOPE_SYNTAX',         '10.3', 1, 'scope is outside the syntax the draft permits'],
+  ['ERR_HOURS_INVALID',        '8.4',  1, 'a time window or its zone is malformed, or one is present without the other'],
   ['ERR_FIELD_RANGE',          null,   1, 'numeric field is out of range'],
   ['ERR_TIMESTAMP_FORMAT',     '3',    1, 'timestamp is not an RFC 3339 instant in UTC with the Z designator'],
   ['ERR_MALFORMED_PEM',        null,   1, 'PEM block is malformed'],
@@ -89,6 +90,7 @@ const SPECS = [
   ['ERR_REQUIRED_FIELD',       '11.4', 6, 'policy is missing a required field'],
   ['ERR_POLICY_EXCEEDS_TEMPLATE','8.3', 7, 'dynamic policy grants beyond the static template bounds'],
   ['ERR_SPAWN_EXCEEDS_TEMPLATE','8.3', 7, 'dynamic policy adds spawn targets beyond CanSpawn'],
+  ['ERR_HOURS_ZONE_MISMATCH',  '8.4',  7, 'the policy\'s HoursZone is not the template\'s AllowedHoursZone'],
   ['ERR_OWNER_MISMATCH',       '11.2', 4, 'policy submitter is not the template owner'],
   ['ERR_ORG_MISMATCH',         '11.2', 4, 'policy OrgID does not match the template'],
   ['ERR_SUBJECT_UNKNOWN',      '11.4', 4, 'policy names a subject that is not in the chain'],
@@ -112,6 +114,8 @@ const SPECS = [
   // ── Stage 8 — scope containment (§10.3)
   ['ERR_SCOPE_ESCALATION',     '10.3', 8, 'child scopes are not a subset of the parent scopes'],
   ['ERR_EMPTY_SCOPES',         '10.3', 8, 'a request for no scopes is refused'],
+  ['ERR_OUTSIDE_HOURS',        '8.4',  8, 'the acting agent is outside its AllowedHours or the Hours of its policy'],
+  ['ERR_NO_TRUSTED_TIME',      '8.4',  8, 'no current time from a source the relying party trusts'],
 
   // ── Stage 9 — the audit entry (§10.4) and audit integrity (§19.7)
   ['ERR_AUDIT_ENTRY_INVALID',  '10.4', 9, 'an audit log entry does not carry the members of Table 6'],
@@ -121,6 +125,7 @@ const SPECS = [
   ['ERR_TEMPLATE_NONCONFORMING','9.1', 0, 'template fails the conformance gate'],
   ['ERR_TEMPLATE_SIGNATURE',   '9.2',  0, 'template attestation is absent or does not verify'],
   ['ERR_SPAWN_STALE',          '19.2', 0, 'spawn request timestamp is outside the freshness window'],
+  ['ERR_HOURS_EXCEED_TEMPLATE','8.3',  0, 'the policy states Hours outside the template\'s AllowedHours'],
 
   // ── Fail-closed catch-all (§15.1)
   ['ERR_INTERNAL',             '15.1', 0, 'validation could not complete — failing closed'],

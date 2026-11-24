@@ -190,7 +190,7 @@ describe('every sabotage yields its documented code and clause', () => {
     const c = childOf(d); const parent = templateOf(parentOf(d));
     await rogue.adoptPolicyFor(parent, { spawnTargets: [c.metadata.agent_id], now });
     const issued = await rogue.spawn({ attested: await rogue.attest(templateOf(c)), parent, now });
-    c.cert_pem = issued.cert_pem; c.key_pem = issued.key_pem;
+    c.cert_pem = issued.cert_pem; delete c.key_pem;
     await expectRefusal(d, 'ERR_FORGED_ISSUER', '7', { walk: 'CHILD AGENT' });
   });
   it('forge the parent link → ERR_PARENT_MISMATCH §10.5', async () => {
@@ -317,7 +317,7 @@ describe('cross-organizational grants (§13)', () => {
     const issued = await registry.spawn({
       attested: await registry.attest(secondTemplate), parent: templateOf(parent), now,
     });
-    d.chain.push({ role: 'agent', cert_pem: issued.cert_pem, key_pem: issued.key_pem,
+    d.chain.push({ role: 'agent', cert_pem: issued.cert_pem,
       metadata: { agent_id: secondChildId, parent_agent_id: parent.metadata.agent_id } });
     // A leftover grant that names the SECOND child specifically. `children[0]`
     // in this chain is the FIRST child — an arbitrary pairing would try to

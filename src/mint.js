@@ -69,6 +69,7 @@ import {
 import { AuditChain, spawnEntry } from './audit-chain.js';
 import { assertWithinHours, hoursWithin, validateWindows } from './hours.js';
 import { verifyOwnerSignature } from './webauthn.js';
+import { holdAgentKey } from './keystore.js';
 import { DenyError } from './errors.js';
 import { bytesToBase64, bytesToHex } from './encoding.js';
 
@@ -145,6 +146,15 @@ function validateDeletions(list) {
     try { validateTimestamp(e.deleted_at, 'deleted_at'); } catch (x) { throw unreadable(x.detail || 'a deleted_at is not an RFC 3339 instant'); }
   }
   return list;
+}
+
+/**
+ * §19.11, §9.4 — an agent's key pair: P-256, its private half non-extractable.
+ * The page generates it standing in for the agent, holds it beside the
+ * certificate (keystore.js), and never writes it into a document.
+ */
+export async function generateAgentKeyPair() {
+  return crypto.subtle.generateKey(KEY_PARAMS, false, ['sign', 'verify']);
 }
 
 /** Generate a P-256 keypair (§7.1: 128-bit security, EC RECOMMENDED). */
@@ -767,7 +777,7 @@ export class Registry {
     await this.assertSignersValidAt(attestedAt);
     if (!this.attestations.has(key)) this.attestations.set(key, now);
 
-    const keys = subjectKeys ?? await generateKeyPair();
+    const keys = subjectKeys ?? await generateAgentKeyPair();
     await this.assertNotDeletedReuse({ subject: body.subject, publicKey: keys.publicKey });
     const notAfter = new Date(now.getTime() + body.ttl_seconds * 1000);
     const cert = await issueCertificate({
@@ -782,6 +792,8 @@ export class Registry {
       await this.revokeCertificate({ serial: prior.serial, subject: body.subject, reason: 'superseded', now });
     }
     this.issued.set(body.subject, { serial: serialHex(cert), notAfter, signerRows, keySha256: await certKeySha256(cert) });
+    // §19.11 — the agent's key stays in the page's memory, beside its certificate.
+    holdAgentKey(await toPem(cert), keys.privateKey);
     if (record) {
       await this.audit.append({
         action: 'issue_template', outcome: 'ALLOWED', agent: body.subject,
@@ -791,7 +803,7 @@ export class Registry {
     return {
       agent_id: body.subject,
       cert, cert_pem: await toPem(cert),
-      key_pem: await privateKeyToPem(keys.privateKey), privateKey: keys.privateKey,
+      privateKey: keys.privateKey,
       template: body, spawn,
       attestation: { body: attested.body, owner_sig: attested.owner_sig, pa_sig: attested.pa_sig },
     };

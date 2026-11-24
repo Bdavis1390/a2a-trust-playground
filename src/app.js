@@ -33,6 +33,7 @@ import {
   issueRaw, resignPolicy, spawnAcrossOrganizations, issueSecondChildWithNonce,
 } from './scenarios.js';
 import { describeCertificate } from './x509-explain.js';
+import { heldAgentKey } from './keystore.js';
 import { DelegationLayer, RelyingParty, dpopProof, CHECK_NAMES, CHECK_OF_CODE, RP_AUDIENCE, DELEGATION_ISSUER } from './delegation.js';
 
 import { runPipeline, NOT_APPLICABLE, DRAFT } from './pipeline.js';
@@ -955,7 +956,7 @@ const SABOTAGE = [
       const parent = templateOf(parentOf(d));
       await rogue.adoptPolicyFor(parent, { spawnTargets: [c.metadata.agent_id] });
       const issued = await rogue.spawn({ attested: await rogue.attest(templateOf(c)), parent });
-      c.cert_pem = issued.cert_pem; c.key_pem = issued.key_pem;
+      c.cert_pem = issued.cert_pem; delete c.key_pem;
       return 'chain[2].cert_pem'; } },
   { phase: 'IDENTITY', label: 'Corrupt the certificate', section: '7', apply: (d) => {
       const c = childOf(d);
@@ -1246,7 +1247,15 @@ const DELEGATION_SCENARIOS = [
 async function delegationSetup(doc) {
   const now = new Date();
   const layer = await DelegationLayer.create();
-  const agent = async (node) => ({ id: node.metadata.agent_id, certPem: node.cert_pem, signingKey: await privateKeyFromPem(node.key_pem) });
+  const agent = async (node) => {
+    // §19.11 — the key the page holds for this certificate; a pasted
+    // document's agents have none here, and the document never carries one.
+    const signingKey = heldAgentKey(node.cert_pem);
+    if (!signingKey) {
+      throw new DenyError('ERR_INTERNAL', `this page holds no private key for ${String(node.metadata?.agent_id).slice(0, 8)}…: an agent's key never leaves the runtime that generated it (§9.4, §19.11) — press Reset Certs`);
+    }
+    return { id: node.metadata.agent_id, certPem: node.cert_pem, signingKey };
+  };
   const parent = await agent(parentOf(doc));
   const child = await agent(childOf(doc));
   for (const a of [parent, child]) {

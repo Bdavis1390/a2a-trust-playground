@@ -91,7 +91,8 @@ describe('OpenSSL and the minted certificates', () => {
     writeFileSync(join(dir, 'a.crt'), minted.agents[0].cert_pem);
     writeFileSync(join(dir, 'b.crt'), minted.agents[1].cert_pem);
     writeFileSync(join(dir, 'owner.crt'), minted.authorities.owner.cert_pem);
-    writeFileSync(join(dir, 'b.key'), minted.agents[1].key_pem);
+    // A signer's key: an agent's key cannot be exported at all (§19.11).
+    writeFileSync(join(dir, 'b.key'), minted.authorities.owner.key_pem);
   });
   const verify = (f, ...flags) => {
     try { return execFileSync('openssl', ['verify', '-CAfile', join(dir, 'ca.crt'), ...flags, join(dir, f)], { encoding: 'utf8', stdio: 'pipe' }); }

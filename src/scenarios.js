@@ -15,7 +15,8 @@
  *                            checks exist to catch
  */
 
-import { Registry, issueCertificate, generateKeyPair, newAgentId, toPem, privateKeyToPem } from './mint.js';
+import { Registry, issueCertificate, generateAgentKeyPair, newAgentId, toPem } from './mint.js';
+import { holdAgentKey } from './keystore.js';
 import { signEnvelope, privateKeyFromPem } from './crypto-sign.js';
 import { parseCertificate, parseTemplateExtension, parseSpawnExtension } from './x509.js';
 
@@ -72,7 +73,7 @@ export async function reissueThroughRegistry(d, node, changes = {}, { now = new 
     ? await registry.spawn({ attested, parent: templateOf(parentOf(d)), now, grant })
     : await registry.issue(attested, { now });
   node.cert_pem = issued.cert_pem;
-  node.key_pem = issued.key_pem;
+  delete node.key_pem;                 // §9.4: the key stays with the agent (held by the page)
   publishRegistryState(d, registry);
   return issued;
 }
@@ -112,7 +113,7 @@ export function publishRegistryState(d, registry) {
 export async function issueRaw(d, node, { template = {}, spawn = undefined, ...opts } = {}) {
   const registry = await Registry.fromDocument(d);
   const merged = { ...templateOf(node), ...template };
-  const keys = await generateKeyPair();
+  const keys = await generateAgentKeyPair();
   const now = opts.notBefore ?? new Date();
   const cert = await issueCertificate({
     commonName: merged.subject, subjectPublicKey: keys.publicKey, issuer: registry.issuer,
@@ -125,7 +126,8 @@ export async function issueRaw(d, node, { template = {}, spawn = undefined, ...o
     criticalExtensions: opts.criticalExtensions ?? true,
   });
   node.cert_pem = await toPem(cert);
-  node.key_pem = await privateKeyToPem(keys.privateKey);
+  delete node.key_pem;
+  holdAgentKey(node.cert_pem, keys.privateKey);
   return cert;
 }
 

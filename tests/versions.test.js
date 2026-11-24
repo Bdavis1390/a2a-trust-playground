@@ -61,7 +61,7 @@ describe('§12.1, §14.4 — published where relying parties look, and honoured 
     const d = clone();
     const prior = { ...childOf(d) };
     await reissueThroughRegistry(d, childOf(d), {}, { now });
-    Object.assign(childOf(d), { cert_pem: prior.cert_pem, key_pem: prior.key_pem });
+    Object.assign(childOf(d), { cert_pem: prior.cert_pem });
     const r = await run(d);
     expect([r.error_code, r.draft_section]).toEqual(['ERR_AGENT_REVOKED', '14']);
     expect(r.stages.find((s) => s.result === 'DENY').detail).toMatch(/serial/);

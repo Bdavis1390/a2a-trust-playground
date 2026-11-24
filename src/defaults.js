@@ -150,14 +150,12 @@ export async function buildDefaultDocument({ now = new Date(), onProgress, signe
       {
         role: 'agent',
         cert_pem: parentCert.cert_pem,
-        key_pem: parentCert.key_pem,
         metadata: { agent_id: parentId },
         ...attestationOf(parentCert),
       },
       {
         role: 'agent',
         cert_pem: childCert.cert_pem,
-        key_pem: childCert.key_pem,
         metadata: { agent_id: childId, parent_agent_id: parentId },
         requested_scopes: ['read:events'],
         ...attestationOf(childCert),

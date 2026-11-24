@@ -17,13 +17,14 @@ import {
 } from '../src/delegation.js';
 import { parentOf, childOf, reissueThroughRegistry } from '../src/scenarios.js';
 import { DenyError } from '../src/errors.js';
+import { heldAgentKey } from '../src/keystore.js';
 
 const HTU = `${RP_AUDIENCE}/events`;
 let d, now, layer, parent, child;
 
 /** An agent of the document: its certificate and both halves of its key. */
 async function agentOf(node) {
-  return { certPem: node.cert_pem, signingKey: await privateKeyFromPem(node.key_pem),
+  return { certPem: node.cert_pem, signingKey: heldAgentKey(node.cert_pem),
     publicKey: await publicKeyFromCertificate(node.cert_pem), id: node.metadata.agent_id };
 }
 const rpFor = (opts = {}) => new RelyingParty({

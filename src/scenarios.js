@@ -73,10 +73,24 @@ export async function reissueThroughRegistry(d, node, changes = {}, { now = new 
     : await registry.issue(attested, { now });
   node.cert_pem = issued.cert_pem;
   node.key_pem = issued.key_pem;
-  // §12.1, §14.4 — the prior certificate's revocation is published where
-  // relying parties look: the document's CRL.
-  d.crl = { ...(d.crl ?? {}), certificates: structuredClone(registry.certificateRevocations) };
+  publishRegistryState(d, registry);
   return issued;
+}
+
+/**
+ * Write the Registry's revocation and lifecycle state into the document: the
+ * certificates it revoked (§12.1, §14.4: published where relying parties
+ * look), the templates it holds DISABLED, and the record of DELETED ones
+ * (§12.4), which the page carries so a Registry rebuilt from the document
+ * still refuses their reuse.
+ */
+export function publishRegistryState(d, registry) {
+  d.crl = {
+    ...(d.crl ?? {}),
+    certificates: structuredClone(registry.certificateRevocations),
+    disabled: [...registry.disabled],
+    ...(registry.deletions.length ? { deleted: structuredClone(registry.deletions) } : {}),
+  };
 }
 
 /**

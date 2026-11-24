@@ -69,7 +69,7 @@ import {
 import { AuditChain, spawnEntry } from './audit-chain.js';
 import { assertWithinHours, hoursWithin, validateWindows } from './hours.js';
 import { DenyError } from './errors.js';
-import { bytesToBase64 } from './encoding.js';
+import { bytesToBase64, bytesToHex } from './encoding.js';
 
 /** §19.2 — re-exported so the page and the tests read the window from the issuer. */
 export { FRESHNESS_WINDOW_MS };
@@ -114,6 +114,36 @@ async function generateSignerKeyPair(keyType = 'P-256') {
       publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
   }
   throw new Error(`no signer key type ${keyType}`);
+}
+
+/** SHA-256 of a subjectPublicKeyInfo, lowercase hex: how a DELETED template's last key is remembered (§12.4). */
+async function spkiSha256(spkiBytes) {
+  return bytesToHex(new Uint8Array(await crypto.subtle.digest('SHA-256', spkiBytes)));
+}
+const certKeySha256 = (cert) => spkiSha256(cert.subjectPublicKeyInfo.toSchema().toBER(false));
+
+const UUID_FORM = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/**
+ * §12.4 — the record of DELETED templates the Registry keeps for good:
+ * {subject, key_sha256 (absent if none was ever issued), deleted_at}. Fail
+ * closed: an unreadable record is not an empty one.
+ */
+function validateDeletions(list) {
+  const unreadable = (why) => new DenyError('ERR_DELETED_REUSE', `the record of DELETED templates is unreadable — failing closed: ${why}`);
+  if (!Array.isArray(list)) throw unreadable('it is not an array');
+  for (const e of list) {
+    if (e === null || typeof e !== 'object' || Array.isArray(e)) throw unreadable('an entry is not an object');
+    const keys = Object.keys(e);
+    if (keys.some((k) => !['subject', 'key_sha256', 'deleted_at'].includes(k)) || !keys.includes('subject') || !keys.includes('deleted_at')) {
+      throw unreadable('an entry carries other than subject, deleted_at and an optional key_sha256');
+    }
+    if (typeof e.subject !== 'string' || !UUID_FORM.test(e.subject)) throw unreadable('a subject is not an agent identifier');
+    if ('key_sha256' in e && (typeof e.key_sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(e.key_sha256))) {
+      throw unreadable('a key_sha256 is not 64 lowercase hex digits');
+    }
+    try { validateTimestamp(e.deleted_at, 'deleted_at'); } catch (x) { throw unreadable(x.detail || 'a deleted_at is not an RFC 3339 instant'); }
+  }
+  return list;
 }
 
 /** Generate a P-256 keypair (§7.1: 128-bit security, EC RECOMMENDED). */
@@ -399,6 +429,63 @@ export class Registry {
     this.certificateRevocations = [];
     /** §3.1 — the rows of Table 2 this Registry's rules support. */
     this.rows = [...SIGNATURE_ROWS];
+    /** §12.4 — DISABLED templates, by Subject (crl.disabled). */
+    this.disabled = new Set();
+    /** §12.4 — DELETED templates, kept for good (crl.deleted). */
+    this.deletions = [];
+  }
+
+  /** §12.4 — is this Subject a DELETED template's? */
+  isDeleted(subject) {
+    return this.deletions.some((e) => e.subject === subject);
+  }
+
+  /** §12.4 — DISABLED: "No new spawns. Existing agents run to TTL expiry. Reversible." */
+  async disableTemplate(subject, { now = this.now } = {}) {
+    this.disabled.add(subject);
+    await this.audit.append({ action: 'disable_template', outcome: 'ALLOWED', agent: subject, detail: 'template DISABLED' }, now);
+  }
+
+  /**
+   * §12.4 — DELETED: "Certificate revoked, CRL updated, registry entry
+   * removed. Irreversible. Audit log preserved." "Disable SHOULD precede
+   * delete", and the waiting period between them is this: every certificate
+   * issued under the template before it was DISABLED has expired, so its
+   * existing agents have run to TTL expiry.
+   */
+  async deleteTemplate(subject, { now = this.now } = {}) {
+    if (this.isDeleted(subject)) {
+      throw new DenyError('ERR_DELETE_REFUSED', 'the template is already DELETED, which is irreversible');
+    }
+    if (!this.disabled.has(subject)) {
+      throw new DenyError('ERR_DELETE_REFUSED', 'the template is not DISABLED; disable precedes delete (§12.4)');
+    }
+    const last = this.issued.get(subject);
+    if (last && last.notAfter > now) {
+      throw new DenyError('ERR_DELETE_REFUSED',
+        `existing agents run to TTL expiry: the certificate issued before DISABLED is valid until ${last.notAfter.toISOString()}`);
+    }
+    if (last) await this.revokeCertificate({ serial: last.serial, subject, reason: 'cessationOfOperation', now });
+    this.deletions.push({ subject, ...(last?.keySha256 ? { key_sha256: last.keySha256 } : {}), deleted_at: now.toISOString() });
+    this.issued.delete(subject);
+    this.live.delete(subject);
+    this.policies.delete(subject);
+    this.disabled.delete(subject);
+    await this.audit.append({ action: 'delete_template', outcome: 'ALLOWED', agent: subject,
+      detail: 'template DELETED: certificate revoked, registry entry removed; its Subject and last key are never reused' }, now);
+  }
+
+  /** §12.4 — refuse a DELETED template's Subject, or its last key, for any new certificate. */
+  async assertNotDeletedReuse({ subject, publicKey = null }) {
+    if (this.isDeleted(subject)) {
+      throw new DenyError('ERR_DELETED_REUSE', `${subject.slice(0, 8)}… is a DELETED template's Subject, which is never reused`);
+    }
+    if (publicKey) {
+      const fingerprint = await spkiSha256(await crypto.subtle.exportKey('spki', publicKey));
+      if (this.deletions.some((e) => e.key_sha256 === fingerprint)) {
+        throw new DenyError('ERR_DELETED_REUSE', 'this public key was the last key of a DELETED template, and is never reused');
+      }
+    }
   }
 
   /**
@@ -569,8 +656,12 @@ export class Registry {
       const known = a !== null && typeof a === 'object'
         && await verifyBody(a.body, a.owner_sig, ownerKey) && await verifyBody(a.body, a.pa_sig, paKey);
       registry.issued.set(subjectCN(cert), { serial: serialHex(cert), notAfter: cert.notAfter.value,
-        signerRows: known ? [suiteForKey(ownerKey).type, suiteForKey(paKey).type] : null });
+        signerRows: known ? [suiteForKey(ownerKey).type, suiteForKey(paKey).type] : null,
+        keySha256: await certKeySha256(cert) });
     }
+    registry.deletions = validateDeletions(structuredClone(doc.crl?.deleted ?? []));
+    const disabled = doc.crl?.disabled ?? [];
+    if (Array.isArray(disabled)) for (const s of disabled) if (typeof s === 'string') registry.disabled.add(s);
     const policies = doc.policies ?? [];
     if (!Array.isArray(policies)) {
       throw new DenyError('ERR_SCHEMA_VIOLATION', 'policies must be an array of §3.1 envelopes');
@@ -602,6 +693,7 @@ export class Registry {
     // A snapshot, not the caller's object: what was signed must not move
     // when the caller later edits their copy.
     const body = { ...Registry.conformanceGate(template) };
+    await this.assertNotDeletedReuse({ subject: body.subject });
     if (body.owner !== this.authorities.owner.common_name) {
       throw new DenyError('ERR_OWNER_CERT_MISMATCH',
         `template owner "${body.owner}" is not the Owner certificate's subject "${this.authorities.owner.common_name}"`);
@@ -674,6 +766,7 @@ export class Registry {
     if (!this.attestations.has(key)) this.attestations.set(key, now);
 
     const keys = subjectKeys ?? await generateKeyPair();
+    await this.assertNotDeletedReuse({ subject: body.subject, publicKey: keys.publicKey });
     const notAfter = new Date(now.getTime() + body.ttl_seconds * 1000);
     const cert = await issueCertificate({
       commonName: body.subject, subjectPublicKey: keys.publicKey, issuer: this.issuer,
@@ -686,7 +779,7 @@ export class Registry {
     if (prior && prior.notAfter > now) {
       await this.revokeCertificate({ serial: prior.serial, subject: body.subject, reason: 'superseded', now });
     }
-    this.issued.set(body.subject, { serial: serialHex(cert), notAfter, signerRows });
+    this.issued.set(body.subject, { serial: serialHex(cert), notAfter, signerRows, keySha256: await certKeySha256(cert) });
     if (record) {
       await this.audit.append({
         action: 'issue_template', outcome: 'ALLOWED', agent: body.subject,

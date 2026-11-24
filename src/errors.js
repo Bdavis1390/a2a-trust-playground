@@ -127,6 +127,8 @@ const SPECS = [
   ['ERR_TEMPLATE_NONCONFORMING','9.1', 0, 'template fails the conformance gate'],
   ['ERR_TEMPLATE_SIGNATURE',   '9.2',  0, 'template attestation is absent or does not verify'],
   ['ERR_SPAWN_STALE',          '19.2', 0, 'spawn request timestamp is outside the freshness window'],
+  ['ERR_DELETE_REFUSED',       '12.4', 0, 'a template is deleted only once DISABLED and its existing agents have run to TTL expiry'],
+  ['ERR_DELETED_REUSE',        '12.4', 0, 'a DELETED template\'s Subject and last key are never reused'],
   ['ERR_HOURS_EXCEED_TEMPLATE','8.3',  0, 'the policy states Hours outside the template\'s AllowedHours'],
 
   // ── Fail-closed catch-all (§15.1)

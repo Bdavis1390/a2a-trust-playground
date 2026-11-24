@@ -39,7 +39,7 @@ import { ENVELOPE_FIELDS, POLICY_FIELDS, REQUIRED_POLICY_FIELDS, TEMPLATE_FIELDS
 import { verifyBody, publicKeyFromCertificate, contentHash } from './crypto-sign.js';
 import { parseCertificate, subjectCN, spkiHex } from './x509.js';
 import {
-  validateUuid, validateText, validateScopeSet, validateTimestamp, assertFlatObject,
+  validateUuid, validateText, validateScopeSet, validateTimestamp, assertFlatObject, FRESHNESS_WINDOW_MS,
 } from './validate-input.js';
 import { DenyError } from './errors.js';
 
@@ -123,8 +123,8 @@ export function assertRequiredFields(body) {
   }
   validateTimestamp(body.issued_at, 'issued_at');
   if ('not_after' in body) validateTimestamp(body.not_after, 'not_after');
-  if (!Number.isInteger(body.version) || body.version < 1) {
-    throw new DenyError('ERR_POLICY_VERSION', 'policy version is REQUIRED and must be a positive integer');
+  if (!Number.isInteger(body.version) || body.version < 0) {
+    throw new DenyError('ERR_POLICY_VERSION', 'policy version is REQUIRED and must be a non-negative integer');
   }
 }
 
@@ -190,8 +190,8 @@ export async function assertPolicyIntegrity(body, {
   currentVersion = null, storedHash = undefined, certNotAfter, now,
 }) {
   const version = body.version;
-  if (!Number.isInteger(version) || version < 1) {
-    throw new DenyError('ERR_POLICY_VERSION', 'policy version is REQUIRED and must be a positive integer');
+  if (!Number.isInteger(version) || version < 0) {
+    throw new DenyError('ERR_POLICY_VERSION', 'policy version is REQUIRED and must be a non-negative integer');
   }
   if (currentVersion !== null && version <= currentVersion) {
     throw new DenyError('ERR_POLICY_VERSION',
@@ -203,6 +203,13 @@ export async function assertPolicyIntegrity(body, {
     if (storedHash !== expected) {
       throw new DenyError('ERR_CONTENT_HASH', 'stored content hash does not match the policy body');
     }
+  }
+
+  // §11.4 — not valid before it was issued: IssuedAt no later than this clock
+  // by more than the §19.2 freshness window.
+  if (new Date(body.issued_at).getTime() > now.getTime() + FRESHNESS_WINDOW_MS) {
+    throw new DenyError('ERR_POLICY_EXPIRED',
+      `policy IssuedAt ${body.issued_at} is later than this clock by more than the freshness window`);
   }
 
   // Never valid beyond the certificate's notAfter; NotAfter can only shorten.

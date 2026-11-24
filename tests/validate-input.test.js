@@ -166,6 +166,15 @@ describe('flat objects — §3', () => {
     it(`refuses ${name}`, () => denies('ERR_OBJECT_NOT_FLAT', () => v.assertFlatObject(val, 't')));
   }
   it('refuses a non-object', () => denies('ERR_OBJECT_NOT_FLAT', () => v.assertFlatObject([], 't')));
+  it('accepts every integer from 0 to 2^53 - 1 inclusive (§3)', () => {
+    expect(() => v.assertFlatObject({ a: 0, b: 9007199254740991 }, 't')).not.toThrow();
+  });
+  for (const [name, val] of Object.entries({ '-1': -1, '2^53': 2 ** 53, '2^60': 2 ** 60 })) {
+    it(`refuses the integer ${name}, outside 0..2^53-1 (§3)`, () =>
+      denies('ERR_INTEGER_RANGE', () => v.assertFlatObject({ a: val }, 't')));
+  }
+  it('refuses a literal above 2^53 - 1 even though parsing rounds it to a double', () =>
+    denies('ERR_INTEGER_RANGE', () => v.assertFlatObject(v.parseJsonStrict('{"version":9007199254740993}'), 't')));
 });
 
 describe('the strict parser — §3 puts the duplicate rule on the PARSER', () => {

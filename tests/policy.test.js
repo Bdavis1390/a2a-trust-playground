@@ -215,13 +215,34 @@ describe('§11.4 / §11.6 — version, hash, lifetime', () => {
     const d = clone(); d.policy.body.version = 99; d.policy.content_hash = await contentHash(d.policy.body);
     await refuses('ERR_OWNER_SIG_INVALID', run(d));
   });
-  it('refuses a non-positive, non-integer or string version — before any signature is checked', async () => {
-    for (const v of [0, -1, '2']) {
-      const d = clone(); d.policy.body.version = v;
-      await refuses('ERR_POLICY_VERSION', run(d));
-    }
+  it('refuses a negative, non-integer or string version — before any signature is checked', async () => {
+    const s = clone(); s.policy.body.version = '2';
+    await refuses('ERR_POLICY_VERSION', run(s));
+    const n = clone(); n.policy.body.version = -1;
+    await refuses('ERR_INTEGER_RANGE', run(n));
     const d = clone(); d.policy.body.version = 1.5;
     await refuses('ERR_OBJECT_NOT_FLAT', run(d));
+  });
+  it('accepts policy version 0: -04 §3 puts every integer in 0..2^53-1', async () => {
+    const d = clone(); d.policy.body.version = 0; d.current_policy_version = null; await resignPolicy(d);
+    expect((await run(d)).applicable).toBe(true);
+  });
+  it('refuses a version above 2^53 - 1 (§3)', async () => {
+    const d = clone(); d.policy.body.version = 2 ** 53; await resignPolicy(d);
+    await refuses('ERR_INTEGER_RANGE', run(d));
+  });
+  it('refuses a policy whose IssuedAt is more than 60 seconds ahead of the clock (§11.4)', async () => {
+    const d = clone();
+    d.policy.body.issued_at = new Date(Math.floor((now.getTime() + 61_000) / 1000) * 1000).toISOString().replace('.000Z', 'Z');
+    await resignPolicy(d);
+    const e = await refuses('ERR_POLICY_EXPIRED', run(d));
+    expect(e.detail).toMatch(/IssuedAt/);
+  });
+  it('accepts an IssuedAt ahead of the clock by less than the 60-second window', async () => {
+    const d = clone();
+    d.policy.body.issued_at = new Date(Math.floor((now.getTime() + 59_000) / 1000) * 1000).toISOString().replace('.000Z', 'Z');
+    await resignPolicy(d);
+    expect((await run(d)).applicable).toBe(true);
   });
   it('refuses a NotAfter later than the certificate’s notAfter', async () => {
     const d = clone(); d.policy.body.not_after = '2099-01-01T00:00:00Z'; await resignPolicy(d);
@@ -275,16 +296,18 @@ describe('the stage functions refuse malformed input on their own', () => {
     const body = clone().policy.body;
     const e = await sync('ERR_SCHEMA_VIOLATION', () => assertRequiredFields({ ...body, spawn_targets: 'all' }));
     expect(e.detail).toMatch(/spawn_targets/);
-    for (const v of ['2', 0, -1, 1.5, null]) {
+    for (const v of ['2', -1, 1.5, null]) {
       await sync('ERR_POLICY_VERSION', () => assertRequiredFields({ ...body, version: v }));
     }
+    expect(() => assertRequiredFields({ ...body, version: 0 })).not.toThrow();
   });
   it('stage 4 — the integrity check refuses a non-positive-integer version on its own', async () => {
     const body = clone().policy.body;
     const c = parseCertificate(childOf(base).cert_pem);
-    for (const v of [0, '1', 2.5]) {
+    for (const v of [-1, '1', 2.5]) {
       await refuses('ERR_POLICY_VERSION', assertPolicyIntegrity({ ...body, version: v }, { certNotAfter: c.notAfter.value, now }));
     }
+    await assertPolicyIntegrity({ ...body, version: 0 }, { certNotAfter: c.notAfter.value, now });
   });
   it('§8.3 — a dynamic policy cannot be bounded without a template', async () => {
     const e = await sync('ERR_POLICY_EXCEEDS_TEMPLATE', () => assertWithinTemplateBounds(clone().policy.body, null));

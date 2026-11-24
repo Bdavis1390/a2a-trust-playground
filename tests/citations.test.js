@@ -60,6 +60,7 @@ describeIfDraft('every cited clause exists in the draft', () => {
     ERR_AGENT_ID_FORMAT: 'Binding Identity to the Certificate',
     ERR_DUPLICATE_MEMBER: 'Document Encoding',
     ERR_OBJECT_NOT_FLAT: 'Document Encoding',
+    ERR_INTEGER_RANGE: 'Document Encoding',
     ERR_SCOPE_SYNTAX: 'Scope Constraint',
     ERR_TIMESTAMP_FORMAT: 'Document Encoding',
     ERR_CHAIN_INVALID: 'Agent Identity',

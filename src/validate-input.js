@@ -254,7 +254,16 @@ export function assertFlatObject(obj, label) {
   }
   for (const [k, v] of Object.entries(obj)) {
     if (typeof v === 'string') continue;
-    if (typeof v === 'number' && Number.isInteger(v)) continue;
+    if (typeof v === 'number' && Number.isInteger(v)) {
+      // §3 — every integer is in 0..2^53-1. JCS writes numbers as IEEE 754
+      // doubles, so a larger one canonicalizes differently in two places. A
+      // literal above the range parses to a double of at least 2^53, so the
+      // test holds after parsing.
+      if (v < 0 || v > Number.MAX_SAFE_INTEGER) {
+        throw new DenyError('ERR_INTEGER_RANGE', `${label}.${k} is outside 0 to 2^53 - 1`);
+      }
+      continue;
+    }
     if (Array.isArray(v) && v.every((e) => typeof e === 'string')) continue;
     const kind = v === null ? 'null' : Array.isArray(v) ? 'an array of non-strings'
       : typeof v === 'number' ? 'a non-integer number' : `a ${typeof v}`;

@@ -26,6 +26,7 @@ const SPECS = [
   ['ERR_MALFORMED_JSON',       null,   1, 'document is not parseable JSON'],
   ['ERR_DUPLICATE_MEMBER',     '3',    1, 'a JSON object carries the same member name twice'],
   ['ERR_OBJECT_NOT_FLAT',      '3',    1, 'object carries a member whose type this profile does not define'],
+  ['ERR_INTEGER_RANGE',        '3',    1, 'an integer is outside 0 to 2^53 - 1'],
   ['ERR_DOCUMENT_TOO_LARGE',   null,   1, 'document exceeds the size cap'],
   ['ERR_PROTOTYPE_POLLUTION',  null,   1, 'document contains a forbidden key'],
   ['ERR_SCHEMA_VIOLATION',     null,   1, 'document does not match the schema'],
@@ -90,7 +91,7 @@ const SPECS = [
   ['ERR_ORG_MISMATCH',         '11.2', 4, 'policy OrgID does not match the template'],
   ['ERR_SUBJECT_UNKNOWN',      '11.4', 4, 'policy names a subject that is not in the chain'],
   ['ERR_POLICY_VERSION',       '11.4', 6, 'policy version does not supersede the version in force'],
-  ['ERR_POLICY_EXPIRED',       '11.4', 6, 'policy is not valid beyond the certificate it governs'],
+  ['ERR_POLICY_EXPIRED',       '11.4', 6, 'policy is not valid beyond the certificate it governs, or before it was issued'],
   ['ERR_CONTENT_HASH',         '11.6', 6, 'content hash does not match the body'],
 
   // ── Stage 7 — the two-check spawn rule (§10.1), the document-level

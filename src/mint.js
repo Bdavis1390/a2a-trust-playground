@@ -442,6 +442,8 @@ export class Registry {
     this.rows = [...SIGNATURE_ROWS];
     /** §12.4 — DISABLED templates, by Subject (crl.disabled). */
     this.disabled = new Set();
+    /** §14 — templates revoked as an identity, by Subject (crl.revoked): every certificate of each. */
+    this.revokedSubjects = new Set();
     /** §12.4 — DELETED templates, kept for good (crl.deleted). */
     this.deletions = [];
   }
@@ -672,8 +674,13 @@ export class Registry {
         keySha256: await certKeySha256(cert) });
     }
     registry.deletions = validateDeletions(structuredClone(doc.crl?.deleted ?? []));
-    const disabled = doc.crl?.disabled ?? [];
-    if (Array.isArray(disabled)) for (const s of disabled) if (typeof s === 'string') registry.disabled.add(s);
+    // §10.1 Check 2 reads both; an unreadable list is not an empty one (§15.1).
+    for (const [list, into] of [[doc.crl?.disabled ?? [], registry.disabled], [doc.crl?.revoked ?? [], registry.revokedSubjects]]) {
+      if (!Array.isArray(list) || list.some((s) => typeof s !== 'string')) {
+        throw new DenyError('ERR_AGENT_REVOKED', 'the document\'s revocation or DISABLED list is unreadable — failing closed');
+      }
+      for (const s of list) into.add(s);
+    }
     const policies = doc.policies ?? [];
     if (!Array.isArray(policies)) {
       throw new DenyError('ERR_SCHEMA_VIOLATION', 'policies must be an array of §3.1 envelopes');
@@ -965,8 +972,18 @@ export class Registry {
       // Step 1 — §10.1 Check 1, from the parent's certificate, never from the request.
       assertCanSpawn(parentTemplate, body.subject);
 
-      // Step 2 — registered (this Registry attested it: the gate above), and
-      // owned by the parent's organization or granted to it (§13).
+      // Step 2 — registered (this Registry attested it: the gate above), not
+      // revoked, not DISABLED (§10.1 Check 2: "not present in the current CRL,
+      // not DISABLED under Section 12.4"), and owned by the parent's
+      // organization or granted to it (§13).
+      if (this.revokedSubjects.has(body.subject)) {
+        throw new DenyError('ERR_AGENT_REVOKED',
+          `§10.1 Check 2: the child template ${body.subject.slice(0, 8)}… is present in the current CRL`);
+      }
+      if (this.disabled.has(body.subject)) {
+        throw new DenyError('ERR_AGENT_DISABLED',
+          `§10.1 Check 2: the child template ${body.subject.slice(0, 8)}… is DISABLED (§12.4) — no new spawns`);
+      }
       if (crossOrg) {
         if (!grant) {
           throw new DenyError('ERR_GRANT_MISSING',

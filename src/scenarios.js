@@ -90,6 +90,7 @@ export function publishRegistryState(d, registry) {
     ...(d.crl ?? {}),
     certificates: structuredClone(registry.certificateRevocations),
     disabled: [...registry.disabled],
+    revoked: [...new Set([...(d.crl?.revoked ?? []), ...registry.revokedSubjects])],
     ...(registry.deletions.length ? { deleted: structuredClone(registry.deletions) } : {}),
   };
 }

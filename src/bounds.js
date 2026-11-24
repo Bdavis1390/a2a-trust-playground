@@ -60,6 +60,73 @@ export function assertNotRevoked({ agentId, crl }) {
   }
 }
 
+// ── Signer revocation (§9.4) ────────────────────────────────────────────────
+
+/** RFC 5280 §5.3.1 CRLReason names. removeFromCRL is not a revocation and is not one of them. */
+export const SIGNER_REVOCATION_REASONS = Object.freeze([
+  'unspecified', 'keyCompromise', 'cACompromise', 'affiliationChanged', 'superseded',
+  'cessationOfOperation', 'certificateHold', 'privilegeWithdrawn', 'aACompromise',
+]);
+const SIGNER_ENTRY_FIELDS = ['serial', 'revoked_at', 'reason'];
+const SERIAL_HEX = /^(?:[0-9a-f]{2}){1,20}$/;
+
+/**
+ * The revocation entries for Owner and Policy Authority certificates: each
+ * names a certificate by serial, the time it was revoked, an RFC 5280 reason,
+ * and, for a key compromise, optionally the invalidity date (RFC 5280
+ * §5.3.2). Fail closed: an unreadable list is not an empty list.
+ */
+export function validateSignerList(list) {
+  const unreadable = (why) => new DenyError('ERR_SIGNER_REVOKED',
+    `the signer revocation list is unreadable — failing closed: ${why}`);
+  if (!Array.isArray(list)) throw unreadable('it is not an array');
+  for (const entry of list) {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) throw unreadable('an entry is not an object');
+    const keys = Object.keys(entry);
+    if (SIGNER_ENTRY_FIELDS.some((k) => !keys.includes(k))
+        || keys.some((k) => !SIGNER_ENTRY_FIELDS.includes(k) && k !== 'invalidity_date')) {
+      throw unreadable('an entry carries other than serial, revoked_at, reason and an optional invalidity_date');
+    }
+    if (typeof entry.serial !== 'string' || !SERIAL_HEX.test(entry.serial)) throw unreadable('a serial is not lowercase hex');
+    if (!SIGNER_REVOCATION_REASONS.includes(entry.reason)) throw unreadable('a reason is not an RFC 5280 CRLReason');
+    try {
+      validateTimestamp(entry.revoked_at, 'revoked_at');
+      if ('invalidity_date' in entry) validateTimestamp(entry.invalidity_date, 'invalidity_date');
+    } catch (e) { throw unreadable(e.detail || 'a time is not an RFC 3339 instant'); }
+  }
+  return list;
+}
+
+/**
+ * §9.4 — is a signer's certificate valid as of `at`? Invalid when revoked
+ * before `at`, or revoked for key compromise with a compromise date (the
+ * invalidity date) at or before `at`. A key compromise with no invalidity
+ * date dates from before every attestation the key made.
+ */
+function signerRevokedAsOf(entry, at) {
+  if (entry.reason === 'keyCompromise') {
+    if (!('invalidity_date' in entry)) {
+      return `was revoked for key compromise with no invalidity date, which dates from before every signature it made`;
+    }
+    if (new Date(entry.invalidity_date).getTime() <= at.getTime()) {
+      return `was compromised from ${entry.invalidity_date}, at or before ${at.toISOString()}`;
+    }
+  }
+  if (new Date(entry.revoked_at).getTime() < at.getTime()) {
+    return `was revoked (${entry.reason}) at ${entry.revoked_at}, before ${at.toISOString()}`;
+  }
+  return null;
+}
+
+/** §9.4 — refuse a signer certificate the list revokes as of `at`. */
+export function assertSignerNotRevoked({ serial, signers, at, label }) {
+  for (const entry of validateSignerList(signers)) {
+    if (entry.serial !== serial) continue;
+    const why = signerRevokedAsOf(entry, at);
+    if (why) throw new DenyError('ERR_SIGNER_REVOKED', `the ${label} certificate ${why}`);
+  }
+}
+
 /**
  * Stage 7 — §10.1 Check 1, read from the PARENT's Agent Template extension:
  * the parent holds `spawn`, and the child is in its CanSpawn list. Check 2 (the

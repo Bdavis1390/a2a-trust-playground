@@ -305,6 +305,11 @@ export function spkiHex(cert) {
   return bytesToHex(new Uint8Array(cert.subjectPublicKeyInfo.toSchema().toBER(false)));
 }
 
+/** The serial number's DER content octets, lowercase hex: how a signer revocation names a certificate. */
+export function serialHex(cert) {
+  return bytesToHex(new Uint8Array(cert.serialNumber.valueBlock.valueHexView));
+}
+
 // ── Profile checks (§7.1) ───────────────────────────────────────────────────
 
 /**

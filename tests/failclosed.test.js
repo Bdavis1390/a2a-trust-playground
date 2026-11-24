@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { runPipeline } from '../src/pipeline.js';
 import { buildDefaultDocument } from '../src/defaults.js';
-import { childOf, parentOf, reissueThroughRegistry } from '../src/scenarios.js';
+import { childOf, parentOf, issueRaw } from '../src/scenarios.js';
 
 let base, now;
 beforeAll(async () => { now = new Date(); base = await buildDefaultDocument({ now }); }, 30_000);
@@ -60,9 +60,12 @@ describe('the trust anchor\'s own validity window is checked (§15.1)', () => {
     const d = clone();
     // Re-issue both agents under the SAME (already-expired-relative-to-`now`)
     // CA key, so only the anchor's own window is what could refuse this.
+    // With the CA key directly: a fresh attestation this late is refused at the
+    // Registry, whose signers have expired by then (§9.4).
     const far = new Date(now.getTime() + 30 * 24 * 3600 * 1000);
-    await reissueThroughRegistry(d, parentOf(d), {}, { now: far });
-    await reissueThroughRegistry(d, childOf(d), {}, { now: far });
+    const farEnd = new Date(far.getTime() + 3600 * 1000);
+    await issueRaw(d, parentOf(d), { notBefore: far, notAfter: farEnd });
+    await issueRaw(d, childOf(d), { notBefore: far, notAfter: farEnd });
     const r = await runPipeline({ document: d, now: far });
     expect(r.verdict).toBe('DENY');
     expect(r.error_code).toBe('ERR_CERT_EXPIRED');

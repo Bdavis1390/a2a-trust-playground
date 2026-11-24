@@ -110,6 +110,7 @@ describeIfDraft('every cited clause exists in the draft', () => {
     ERR_PA_SIG_INVALID: 'Dual Signature Requirement',
     ERR_SINGLE_SIGNATURE: 'Signature Envelope',
     ERR_OWNER_CERT_MISMATCH: 'Dual Attestation',
+    ERR_SIGNER_REVOKED: 'Issuance',
     ERR_IMMUTABLE_FIELD: 'Dynamic Policy Document Structure',
     ERR_UNKNOWN_POLICY_FIELD: 'Dynamic Policy Document Structure',
     ERR_REQUIRED_FIELD: 'Dynamic Policy Document Structure',

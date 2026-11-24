@@ -37,10 +37,11 @@
 
 import { DenyError } from './errors.js';
 import { validateUuid, assertKnownKeys } from './validate-input.js';
-import { validateCertificate, validateAnchor, subjectCN } from './x509.js';
+import { validateCertificate, validateAnchor, subjectCN, parseCertificate, serialHex } from './x509.js';
 import { validatePolicyUpdate, isPolicyUpdate } from './policy.js';
 import {
   assertNotRevoked, assertSpawnPermitted, assertSpawnInPolicy, assertScopeSubset, validateGrant,
+  assertSignerNotRevoked,
 } from './bounds.js';
 import { AuditChain } from './audit-chain.js';
 import { assertWithinHours } from './hours.js';
@@ -314,6 +315,12 @@ export async function runPipeline({ document, now = new Date(), version = '1.0.0
           } catch (e) {
             throw new DenyError('ERR_AUTHORITY_CHAIN', `${role} certificate: ${e.detail || e.message}`);
           }
+          // §9.4, §11.6 — this walk verifies the signatures itself and has no
+          // authenticated time of attestation, so the signers are validated as
+          // of its own clock: a signer revoked by now signs nothing it accepts.
+          assertSignerNotRevoked({
+            serial: serialHex(parseCertificate(node.cert_pem)), signers: document.crl?.signers ?? [], at: now, label: role,
+          });
         }
       } catch (e) {
         if (e instanceof DenyError) { e.subject = authoritySubject; step(authoritySubject, 'DENY', e.detail || e.title); }

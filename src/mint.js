@@ -49,15 +49,15 @@ import {
   RelativeDistinguishedNames, CRLDistributionPoints, DistributionPoint, AltName,
 } from 'pkijs';
 import { preimage } from './crypto-sign.js';
-import { signBody, verifyBody, publicKeyFromCertificate, signEnvelope } from './crypto-sign.js';
+import { signBody, verifyBody, publicKeyFromCertificate, signEnvelope, contentHash } from './crypto-sign.js';
 import {
   TEMPLATE_EXT_OID, SPAWN_EXT_OID, assertTemplateMembers, parseCertificate, subjectCN, OID, KEY_USAGE,
-  MAX_SERIAL_OCTETS, TRUST_DOMAIN,
+  MAX_SERIAL_OCTETS, TRUST_DOMAIN, validateCertificate, serialHex,
 } from './x509.js';
 import {
   validateTimestamp, validateNonce, validateScopeSet, FRESHNESS_WINDOW_MS,
 } from './validate-input.js';
-import { validateGrant } from './bounds.js';
+import { validateGrant, validateSignerList, assertSignerNotRevoked } from './bounds.js';
 import {
   assertEnvelope, assertFieldGuard, assertRequiredFields, assertWithinTemplateBounds,
 } from './policy.js';
@@ -371,6 +371,46 @@ export class Registry {
     this.grantSpawns = new Map();
     /** §10.4 — every spawn request, accepted or refused, plus this Registry's other decisions. */
     this.audit = new AuditChain();
+    /** §9.4 — the time of attestation: signed template → when both signatures were first verified. */
+    this.attestations = new Map();
+    /** §9.4 — revocation entries for the Owner and Policy Authority certificates (crl.signers). */
+    this.signerRevocations = [];
+  }
+
+  /** The key a signed template is remembered by: the hash of its body and both signatures. */
+  static async attestationKey(attested) {
+    return contentHash({ body: attested.body, owner_sig: attested.owner_sig, pa_sig: attested.pa_sig });
+  }
+
+  /** §9.4 — when this Registry first verified both signatures of this signed template, or null. */
+  async timeOfAttestation(attested) {
+    return this.attestations.get(await Registry.attestationKey(attested)) ?? null;
+  }
+
+  /** Record a revocation of the Owner ('owner') or Policy Authority ('pa') certificate. */
+  revokeSigner(role, { revoked_at, reason, invalidity_date }) {
+    const entry = { serial: serialHex(this.authorities[role].cert), revoked_at, reason,
+      ...(invalidity_date === undefined ? {} : { invalidity_date }) };
+    validateSignerList([entry]);
+    this.signerRevocations.push(entry);
+    return entry;
+  }
+
+  /**
+   * §9.4, §11.6 — the Owner and Policy Authority certificates validated as of
+   * `at`: within their validity, chaining to the anchor, and not revoked as of
+   * that time under the rules on revocation and compromise.
+   */
+  async assertSignersValidAt(at) {
+    for (const [role, label] of [['owner', 'Owner'], ['pa', 'Policy Authority']]) {
+      const a = this.authorities[role];
+      try {
+        await validateCertificate({ certPem: a.cert_pem, caPem: this.ca.cert_pem, agentId: a.common_name, now: at, role: 'authority' });
+      } catch (e) {
+        throw new DenyError('ERR_AUTHORITY_CHAIN', `${label} certificate as of ${at.toISOString()}: ${e.detail || e.message}`);
+      }
+      assertSignerNotRevoked({ serial: serialHex(parseCertificate(a.cert_pem)), signers: this.signerRevocations, at, label });
+    }
   }
 
   /**
@@ -440,6 +480,7 @@ export class Registry {
       };
     }
     const registry = new Registry({ commonName: ca.common_name, ca, authorities, now });
+    registry.signerRevocations = validateSignerList(structuredClone(doc.crl?.signers ?? []));
     const policies = doc.policies ?? [];
     if (!Array.isArray(policies)) {
       throw new DenyError('ERR_SCHEMA_VIOLATION', 'policies must be an array of §3.1 envelopes');
@@ -523,6 +564,13 @@ export class Registry {
     if (!(await verifyBody(body, attested.pa_sig, paKey))) {
       throw new DenyError('ERR_TEMPLATE_SIGNATURE', 'Policy Authority signature does not verify over the template');
     }
+    // §9.4 — the signers as of the time of attestation: recorded the first
+    // time both signatures verify, and used at every later issuance from the
+    // same signed template, a renewal included. Recorded only once valid.
+    const key = await Registry.attestationKey(attested);
+    const attestedAt = this.attestations.get(key) ?? now;
+    await this.assertSignersValidAt(attestedAt);
+    if (!this.attestations.has(key)) this.attestations.set(key, now);
 
     const keys = subjectKeys ?? await generateKeyPair();
     const notAfter = new Date(now.getTime() + body.ttl_seconds * 1000);
@@ -578,6 +626,9 @@ export class Registry {
           'the policy states Hours outside the template\'s AllowedHours; that time could never be used');
       }
     }
+    // §11.6, §11.7 step 4 — storing the policy is its time of attestation:
+    // the signers are validated as of now.
+    await this.assertSignersValidAt(now);
     const current = this.policies.get(body.subject);
     if (current && body.version <= current.version) {
       throw new DenyError('ERR_POLICY_VERSION',

@@ -348,7 +348,7 @@ export const VALIDATION_STEPS = Object.freeze([
     question: 'If it has a parent, does the CA attest which one, when, and under what nonce?',
     compares: 'the Agent Spawn extension against Table 6',
     on_failure: 'ERR_SPAWN_EXT_INVALID / ERR_PARENT_MISMATCH' },
-  { n: 13, check: 'validity_within_ttl', section: '9.3',
+  { n: 13, check: 'validity_within_ttl', section: '9.4',
     question: 'Is the certificate no longer-lived than its own template says?',
     compares: 'notAfter − notBefore in seconds against ttl_seconds',
     on_failure: 'ERR_VALIDITY_EXCEEDS_TTL' },

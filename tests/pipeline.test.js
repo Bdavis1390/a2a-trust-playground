@@ -43,7 +43,7 @@ describe('the default chain passes every stage', () => {
     expect(r.walk.every((w) => w.result === 'PASS')).toBe(true);
     expect(r.advisories).toEqual([]);
   });
-  it('cites -03 clauses on every stage', async () => {
+  it('cites -04 clauses on every stage', async () => {
     const r = await run(clone());
     expect(r.stages.map((s) => s.section)).toEqual(['7.2', '7', '14', '11.3', '11.4', '11.4', '10.1', '10.3', '19.7']);
   });
@@ -124,9 +124,9 @@ describe('the output contract', () => {
       'advisories', 'error_code', 'draft_section', 'banner', 'stages', 'not_applicable', 'chain', 'authorities', 'crl', 'audit']);
     expect(JSON.stringify(r)).not.toContain('undefined');
   });
-  it('claims -03', async () => {
-    expect(DRAFT).toBe('draft-tonyai-a2a-trust-03');
-    expect((await run(clone())).draft).toBe('draft-tonyai-a2a-trust-03');
+  it('claims -04', async () => {
+    expect(DRAFT).toBe('draft-tonyai-a2a-trust-04');
+    expect((await run(clone())).draft).toBe('draft-tonyai-a2a-trust-04');
   });
   it('names the two things it does NOT do, and nothing else', () => {
     expect(NOT_APPLICABLE.map((n) => n.check)).toEqual(['max_children_enforcement', 'policy_engine_gate']);
@@ -222,10 +222,10 @@ describe('every sabotage yields its documented code and clause', () => {
     const d = clone(); await issueRaw(d, childOf(d), { keyUsageBits: [0, 5] });
     await expectRefusal(d, 'ERR_KEY_USAGE', '7.1');
   });
-  it('a certificate outliving its ttl_seconds → ERR_VALIDITY_EXCEEDS_TTL §9.3', async () => {
+  it('a certificate outliving its ttl_seconds → ERR_VALIDITY_EXCEEDS_TTL §9.4', async () => {
     const d = clone(); const c = childOf(d); const ttl = templateOf(c).ttl_seconds;
     await issueRaw(d, c, { notBefore: now, notAfter: new Date(now.getTime() + (ttl + 1) * 1000) });
-    await expectRefusal(d, 'ERR_VALIDITY_EXCEEDS_TTL', '9.3');
+    await expectRefusal(d, 'ERR_VALIDITY_EXCEEDS_TTL', '9.4');
   });
   it('a leaf with no revocation source → ERR_NO_REVOCATION_SOURCE §14.4', async () => {
     const d = clone(); await issueRaw(d, childOf(d), { revocationSource: false });

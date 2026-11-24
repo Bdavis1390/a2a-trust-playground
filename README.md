@@ -1,7 +1,7 @@
 # A2A Trust Playground
 
 A browser implementation of
-[`draft-tonyai-a2a-trust-03`](https://datatracker.ietf.org/doc/draft-tonyai-a2a-trust/) —
+[`draft-tonyai-a2a-trust-04`](https://datatracker.ietf.org/doc/draft-tonyai-a2a-trust/) —
 an IETF Internet-Draft on agent-to-agent trust: identity carried in X.509,
 spawn authorization attested by the CA, scope delegation, dual-signed policy
 governance, cross-organizational grants, revocation and audit integrity.
@@ -77,7 +77,7 @@ Underneath, that is nine ordered checks:
 | # | Check | Clause | Module |
 |---|---|---|---|
 | 1 | Agent identifier form (RFC 9562, lowercase, any version) | §7.2 | [validate-input.js](src/validate-input.js) |
-| 2 | X.509 chain, the §7.1 profile, both critical extensions, validity bound to TTL | §7, §7.1, §8.2, §9.3, §10.5, §12.1 | [x509.js](src/x509.js) |
+| 2 | X.509 chain, the §7.1 profile, both critical extensions, validity bound to TTL | §7, §7.1, §8.2, §9.4, §10.5, §12.1 | [x509.js](src/x509.js) |
 | 3 | Revocation, and the Registry's DISABLED state | §14, §12.4 | [bounds.js](src/bounds.js) |
 | 4 | Both signatures over the JCS form of `body`, distinct keys, Owner CN binding | §3.1, §11.3, §9.2 | [policy.js](src/policy.js) |
 | 5 | Policy field guard — the §11.4 field set is complete, envelope members stay outside | §11.4, §11.6 | [policy.js](src/policy.js) |
@@ -108,7 +108,7 @@ does not present that as
 enforcement) and the policy-engine gate of §11.7 step 2.
 
 The Registry side of the draft — the conformance gate (§9.1), dual attestation
-(§9.2), issuance that re-gates and re-verifies (§9.3), Check 1 of the spawn rule
+(§9.2), issuance that re-gates and re-verifies (§9.4), Check 1 of the spawn rule
 and the 60-second freshness window with nonce uniqueness (§10.2, §19.2) — is
 implemented in [`src/mint.js`](src/mint.js), because the page mints its own
 chain and has to play that role honestly.
@@ -221,8 +221,8 @@ suite instead. The tests that matter most are **differential**:
   answer.
 
 The reference implementation is no longer an oracle here. It implements `-00`
-and shells out to `openssl verify`, which `-03` makes refuse every agent
-certificate on purpose. Asking it to accept `-03` artifacts would be asking the
+and shells out to `openssl verify`, which `-04` makes refuse every agent
+certificate on purpose. Asking it to accept `-04` artifacts would be asking the
 wrong question.
 
 Things `openssl verify -ignore_critical` **accepts** that this validator refuses,
@@ -261,8 +261,9 @@ Things this deliberately is not, so they are not mistaken for oversights:
 
 ## A note on the draft revision
 
-This implements and is verified against **`-03`**, at tag `impl/draft-03`. The
-`-02` implementation stays retrievable at tag `impl/draft-02`.
+This implements and is verified against **`-04`**, at tag `impl/draft-04`. The
+`-03` and `-02` implementations stay retrievable at tags `impl/draft-03` and
+`impl/draft-02`.
 
 `-02` and `-03` both exist because of this repository. Implementing `-01` found
 an exploitable replay in both existing implementations; implementing `-02`

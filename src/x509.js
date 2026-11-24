@@ -669,7 +669,7 @@ export function assertTemplateMembers(t, code = 'ERR_TEMPLATE_EXT_INVALID') {
     validateTtl(t.ttl_seconds, 'ttl_seconds');
   } catch (e) {
     // Member-level refusals keep their own clause (scope syntax is §10.3, the
-    // TTL cap is §9.3, the identifier form is §7.2); everything else takes the
+    // TTL cap is §9.4, the identifier form is §7.2); everything else takes the
     // caller's code.
     if (e instanceof DenyError && e.code !== 'ERR_FIELD_CHARSET' && e.code !== 'ERR_FIELD_RANGE'
         && e.code !== 'ERR_SCHEMA_VIOLATION') throw e;
@@ -690,7 +690,7 @@ export function parseTemplateExtension(cert) {
     throw new DenyError('ERR_TEMPLATE_EXT_MISSING', 'agent certificate carries no Agent Template extension');
   }
   assertTemplateMembers(t);
-  // §9.3 — the CA sets the subject CN from the subject member. A certificate
+  // §9.4 — the CA sets the subject CN from the subject member. A certificate
   // where the two differ was not issued as the draft requires.
   const cn = subjectCN(cert);
   if (cn !== t.subject) {
@@ -725,7 +725,7 @@ export function parseSpawnExtension(cert) {
 }
 
 /**
- * §9.3 — notAfter minus notBefore, in whole seconds, MUST NOT exceed
+ * §9.4 — notAfter minus notBefore, in whole seconds, MUST NOT exceed
  * ttl_seconds. That exact arithmetic, so there is no boundary question.
  */
 export function assertValidityWithinTtl(cert, ttlSeconds) {

@@ -20,7 +20,7 @@
  * rather than watching a verdict flip for invisible reasons.
  *
  * The REGISTRY buttons are different: they ask the Registry to attest or issue
- * something it must refuse (§9.1, §9.2, §9.3, §19.2). Nothing is issued, so the
+ * something it must refuse (§9.1, §9.2, §9.4, §19.2). Nothing is issued, so the
  * document does not change; the refusal is shown as a refusal at issuance.
  */
 
@@ -286,7 +286,7 @@ function failureLocation(result) {
     ERR_TIMESTAMP_FORMAT: 'policy.body.issued_at',
   };
   let path = paths[code] ?? null;
-  // Every §7 / §8.2 / §10.5 / §9.3 refusal is about one certificate's bytes.
+  // Every §7 / §8.2 / §10.5 / §9.4 refusal is about one certificate's bytes.
   if (!path && (failed?.n === 2 || /^ERR_(MALFORMED_PEM|KEY_TOO_SMALL|BASIC_CONSTRAINTS|WEAK_SIGNATURE|KEY_USAGE|SERIAL_ENTROPY|SERIAL_ENCODING|NO_REVOCATION_SOURCE|TEMPLATE_EXT_|EXTENSION_TOO_LARGE|MAX_CHILDREN_EXCEEDS_CAN_SPAWN|TTL_TOO_LONG|VALIDITY_EXCEEDS_TTL|SPAWN_EXT_INVALID|CHAIN_INVALID|FORGED_ISSUER|SELF_SIGNED|CERT_EXPIRED|NAME_CONSTRAINT|UNKNOWN_CRITICAL_EXT)/.test(code))) {
     path = `${node}.cert_pem`;
   }
@@ -307,6 +307,8 @@ function failureLocation(result) {
 const SECTION_TITLES = {
   '3': 'Document Encoding',
   '3.1': 'Signature Envelope',
+  '6.3': 'Delegation Across a Spawn',
+  '6.4': 'Relationship to Other Work',
   '7': 'Agent Identity',
   '7.1': 'Certificate Profile',
   '7.2': 'Binding Identity to the Certificate',
@@ -314,14 +316,17 @@ const SECTION_TITLES = {
   '8.1': 'Static Fields',
   '8.2': 'Encoding of Static Fields',
   '8.3': 'Dynamic Policy Bounds',
+  '8.4': 'Time Windows',
   '9.1': 'Conformance Gate',
   '9.2': 'Dual Attestation',
-  '9.3': 'Issuance',
+  '9.3': 'WebAuthn Owner Signature',
+  '9.4': 'Issuance',
   '10.1': 'Two-Check Spawn Rule',
   '10.2': 'Spawn Validation Sequence',
   '10.3': 'Scope Constraint',
   '10.4': 'Audit Requirements',
   '10.5': 'Encoding of Spawn Provenance',
+  '10.6': 'Delegated Requests',
   '11.2': 'Ownership',
   '11.3': 'Dual Signature Requirement',
   '11.4': 'Dynamic Policy Document Structure',
@@ -335,12 +340,14 @@ const SECTION_TITLES = {
   '14': 'Revocation',
   '14.4': 'Locating Revocation State',
   '15.1': 'Fail Closed',
+  '17.1': 'Object Identifiers',
   '19.2': 'Replay Attacks',
-  '19.7': 'Audit Integrity'
+  '19.7': 'Audit Integrity',
+  '19.11': "Disclosure of an Agent's Private Key"
 };
 
 /** Deep link into the published draft, opened in one reused tab. */
-const DRAFT_HTML = 'https://www.ietf.org/archive/id/draft-tonyai-a2a-trust-03.html';
+const DRAFT_HTML = 'https://www.ietf.org/archive/id/draft-tonyai-a2a-trust-04.html';
 
 /**
  * A clause reference: the number, its title on hover, and a link to the text.
@@ -885,11 +892,11 @@ const SABOTAGE = [
       const attested = await registry.attest(templateOf(childOf(d)));
       delete attested.pa_sig;
       await registry.spawn({ attested, parent: templateOf(parentOf(d)) }); } },
-  { phase: 'REGISTRY', label: 'Edit a template after it was signed', section: '9.3', registry: true, apply: async (d) => {
+  { phase: 'REGISTRY', label: 'Edit a template after it was signed', section: '9.4', registry: true, apply: async (d) => {
       // Signed while conforming, edited afterwards. The edit is to a member
       // that still conforms and that the spawn checks of §10.2 never consult,
       // so the only thing standing between it and a certificate is issuance
-      // re-verifying both signatures — which is why §9.3 re-verifies.
+      // re-verifying both signatures — which is why §9.4 re-verifies.
       const registry = await Registry.fromDocument(d);
       const attested = await registry.attest(templateOf(childOf(d)));
       attested.body.ttl_seconds = 60;
@@ -967,7 +974,7 @@ const SABOTAGE = [
   { phase: 'IDENTITY', label: 'Agent cert claims keyCertSign', section: '7.1', apply: async (d) => {
       await issueRaw(d, childOf(d), { keyUsageBits: [KEY_USAGE.digitalSignature, KEY_USAGE.keyCertSign] });
       return 'chain[2].cert_pem'; } },
-  { phase: 'IDENTITY', label: 'Outlive the template TTL', section: '9.3', apply: async (d) => {
+  { phase: 'IDENTITY', label: 'Outlive the template TTL', section: '9.4', apply: async (d) => {
       const c = childOf(d);
       const ttl = templateOf(c).ttl_seconds;
       const now = new Date();

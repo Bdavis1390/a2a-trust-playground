@@ -7,7 +7,7 @@
  *
  * ── Two layers, on purpose ──────────────────────────────────────────────────
  *
- *   Registry           the gates: §9.1 conformance, §9.2 dual attestation, §9.3
+ *   Registry           the gates: §9.1 conformance, §9.2 dual attestation, §9.4
  *                      issuance (re-gate, re-verify, copy members unaltered,
  *                      notAfter bound to ttl_seconds), the six steps of §10.2
  *                      at spawn time — Check 1 from the parent's certificate,
@@ -482,7 +482,7 @@ export class Registry {
   }
 
   /**
-   * §9.3 — issuance. Re-apply the gate, re-verify both signatures, copy the
+   * §9.4 — issuance. Re-apply the gate, re-verify both signatures, copy the
    * signed members into the Agent Template extension unaltered, set the
    * subject CN from the subject member, and bind notAfter to ttl_seconds.
    *

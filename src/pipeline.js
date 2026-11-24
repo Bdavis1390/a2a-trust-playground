@@ -4,7 +4,7 @@
  * Ordered; any failure is a DENY and stops the run.
  *
  *   1  agent id format          §7.2
- *   2  X.509 identity           §7, §7.1, §8.2, §10.5, §9.3, §12.1, §12.4
+ *   2  X.509 identity           §7, §7.1, §8.2, §10.5, §9.4, §12.1, §12.4
  *   3  revocation               §14
  *   4  dual signature           §3.1, §11.3, §9.2
  *   5  policy field guard       §11.4
@@ -44,7 +44,7 @@ import {
 } from './bounds.js';
 import { AuditChain } from './audit-chain.js';
 
-export const DRAFT = 'draft-tonyai-a2a-trust-03';
+export const DRAFT = 'draft-tonyai-a2a-trust-04';
 
 /**
  * Things the draft assigns to a party this page is not, named rather than

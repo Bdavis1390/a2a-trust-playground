@@ -36,7 +36,7 @@ import { AuditChain, spawnEntry } from './audit-chain.js';
 export const PARENT_SCOPES = Object.freeze(['read:events', 'write:events']);
 export const CHILD_SCOPES = Object.freeze(['read:events']);
 export const ORG_ID = 'playground-org';
-/** The seed's TTLs (§9.3: SHOULD NOT exceed one day; §10.3: child SHOULD NOT exceed parent). */
+/** The seed's TTLs (§9.4: SHOULD NOT exceed one day; §10.3: child SHOULD NOT exceed parent). */
 export const PARENT_TTL_SECONDS = 86400;
 export const CHILD_TTL_SECONDS = 43200;
 

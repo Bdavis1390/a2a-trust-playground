@@ -65,12 +65,12 @@ await page.waitForFunction(
 section('load');
 ok('seeds a chain without validating it', await verdict() === 'NOT VALIDATED', await verdict());
 ok('flow starts with nothing claimed, seven steps', (await flow()).length === 7 && (await flow()).every((f) => f.endsWith('=—')));
-ok('editor holds a parseable -03 document', await page.evaluate(() => {
+ok('editor holds a parseable -04 document', await page.evaluate(() => {
   try { const d = JSON.parse(document.getElementById('doc').value);
     return Array.isArray(d.chain) && d.chain.length === 3 && d.policy?.body && !('policy_doc' in d); }
   catch { return false; }
 }));
-ok('the header names -03', await page.evaluate(() => document.getElementById('draft-link').textContent) === 'DRAFT-TONYAI-A2A-TRUST-03');
+ok('the header names -04', await page.evaluate(() => document.getElementById('draft-link').textContent) === 'DRAFT-TONYAI-A2A-TRUST-04');
 ok('the audit log carries the seeded entries before any validation',
   await page.evaluate(() => document.querySelectorAll('.audit-row:not(.head)').length) >= 3);
 
@@ -83,8 +83,8 @@ ok('all seven walk steps are VALID', (await flow()).every((f) => f.endsWith('=VA
 ok('nine stages logged, none skipped',
   await page.evaluate(() => [...document.querySelectorAll('#log .log-row')].filter((r) => r.children[2].textContent === 'PASS').length) === 9);
 ok('a validation run appends exactly one audit entry', (await doc()).audit.chain.length === auditBefore + 1);
-ok('every clause link points into -03', await page.evaluate(() =>
-  [...document.querySelectorAll('a.sec')].every((a) => a.href.includes('draft-tonyai-a2a-trust-03.html#section-'))));
+ok('every clause link points into -04', await page.evaluate(() =>
+  [...document.querySelectorAll('a.sec')].every((a) => a.href.includes('draft-tonyai-a2a-trust-04.html#section-'))));
 
 // ── Modifications the draft ALLOWS ────────────────────────────────────────
 section('modifications the draft allows — must stay valid');
@@ -293,7 +293,7 @@ ok('no localStorage or sessionStorage', await page.evaluate(() => { try { return
 ok('no download links', await page.evaluate(() => document.querySelectorAll('a[download]').length) === 0);
 ok('Copy JSON is present as the only export', await page.evaluate(() => [...document.querySelectorAll('.admin-btn')].some((b) => b.firstChild.textContent === 'Copy JSON')));
 const footerText = await page.evaluate(() => document.getElementById('footer').textContent);
-ok('the footer names -03 and keeps its privacy claims', /draft-tonyai-a2a-trust-03/.test(footerText) && /nothing is transmitted/i.test(footerText));
+ok('the footer names -04 and keeps its privacy claims', /draft-tonyai-a2a-trust-04/.test(footerText) && /nothing is transmitted/i.test(footerText));
 ok('no back link — the tool opens in its own tab', await page.evaluate(() => document.querySelectorAll('.back, #back-link').length) === 0);
 ok('every link is http(s) or a same-file anchor', await page.evaluate(() => [...document.querySelectorAll('a[href]')].every((a) => /^(https?:|#)/.test(a.getAttribute('href')))));
 

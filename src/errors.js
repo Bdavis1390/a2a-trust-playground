@@ -7,7 +7,7 @@
  * strings assembled at each call site — the decision log, the verdict banner,
  * and the exported JSON all read the same record and cannot disagree.
  *
- * `section` is the governing clause of draft-tonyai-a2a-trust-03. A null section
+ * `section` is the governing clause of draft-tonyai-a2a-trust-04. A null section
  * means the check is implementation hardening with no clause behind it, and
  * saying so is more honest than inventing a citation. Every non-null section is
  * checked against the draft text by tests/citations.test.js, which pins the
@@ -37,7 +37,7 @@ const SPECS = [
   ['ERR_MALFORMED_PEM',        null,   1, 'PEM block is malformed'],
 
   // ── Stage 2 — X.509 identity (§7), the certificate profile (§7.1), the two
-  //    extensions (§8.2, §10.5) and issuance rules a relying party re-checks (§9.3)
+  //    extensions (§8.2, §10.5) and issuance rules a relying party re-checks (§9.4)
   ['ERR_CHAIN_INVALID',        '7',    2, 'certificate does not verify to the CA'],
   ['ERR_FORGED_ISSUER',        '7',    2, 'issuer is not the trust anchor'],
   ['ERR_SELF_SIGNED',          '7.3',  2, 'agent certificates are issued by the CA, never self-signed'],
@@ -58,8 +58,8 @@ const SPECS = [
   ['ERR_TEMPLATE_EXT_INVALID', '8.2',  2, 'Agent Template extension is malformed'],
   ['ERR_EXTENSION_TOO_LARGE',  '8.2',  2, 'a profile extension exceeds the size a relying party will parse'],
   ['ERR_MAX_CHILDREN_EXCEEDS_CAN_SPAWN', '8.1', 2, 'MaxChildren exceeds the number of children CanSpawn names'],
-  ['ERR_TTL_TOO_LONG',         '9.3',  2, 'ttl_seconds exceeds the seven-day maximum'],
-  ['ERR_VALIDITY_EXCEEDS_TTL', '9.3',  2, 'certificate validity is longer than its own ttl_seconds'],
+  ['ERR_TTL_TOO_LONG',         '9.4',  2, 'ttl_seconds exceeds the seven-day maximum'],
+  ['ERR_VALIDITY_EXCEEDS_TTL', '9.4',  2, 'certificate validity is longer than its own ttl_seconds'],
   ['ERR_SPAWN_EXT_INVALID',    '10.5', 2, 'Agent Spawn extension is malformed'],
   ['ERR_PARENT_MISMATCH',      '10.5', 2, 'the parent the certificate attests is not the parent the chain names'],
   ['ERR_NONCE_REUSED',         '19.2', 2, 'a spawn nonce was presented more than once'],

@@ -97,7 +97,7 @@ html = html.replace('<!DOCTYPE html>', `<!DOCTYPE html>
 <!--
   A2A Trust Playground — ${version}
   built    ${built}
-  draft    draft-tonyai-a2a-trust-03
+  draft    draft-tonyai-a2a-trust-04
   source   ${REPO}
 
   This file is minified because it is a runtime artifact. The readable

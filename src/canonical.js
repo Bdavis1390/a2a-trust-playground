@@ -1,7 +1,7 @@
 /**
  * Canonical JSON — RFC 8785 (JSON Canonicalization Scheme).
  *
- * `draft-tonyai-a2a-trust-03` §3 makes every document it defines a JSON object
+ * `draft-tonyai-a2a-trust-04` §3 makes every document it defines a JSON object
  * serialized with JCS, and §11.5 makes that the single canonical form for
  * signatures and for audit entries alike. Wherever this playground needs
  * bytes to sign, hash, or compare, they come from `canonicalize`.

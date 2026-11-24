@@ -245,8 +245,8 @@ describe('full §7 validation — every refusal, each with its own code', () => 
     ['no-template.crt', 'ERR_TEMPLATE_EXT_MISSING', '§8.2 — an ordinary client certificate'],
     ['noncrit-template.crt', 'ERR_TEMPLATE_EXT_INVALID', '§8.2 — the extension MUST be critical'],
     ['bad-jcs.crt', 'ERR_TEMPLATE_EXT_INVALID', '§8.2 — valid JSON that is not its own canonical form'],
-    ['ttl-exceeded.crt', 'ERR_VALIDITY_EXCEEDS_TTL', '§9.3 — a one-day certificate with ttl_seconds 900'],
-    ['ttl-too-long.crt', 'ERR_TTL_TOO_LONG', '§9.3 — ttl_seconds beyond seven days'],
+    ['ttl-exceeded.crt', 'ERR_VALIDITY_EXCEEDS_TTL', '§9.4 — a one-day certificate with ttl_seconds 900'],
+    ['ttl-too-long.crt', 'ERR_TTL_TOO_LONG', '§9.4 — ttl_seconds beyond seven days'],
   ];
   for (const [f, code, why] of cases) {
     it(`${f} → ${code} (${why})`, () => refuses(code, validate(f)));
@@ -297,7 +297,7 @@ describe('the Agent Template extension (§8.2)', () => {
     await refuses('ERR_TEMPLATE_EXT_INVALID', validateCertificate({ certPem: await mint(missing), caPem: ca, agentId: A }));
     await refuses('ERR_SCOPE_SYNTAX', validateCertificate({ certPem: await mint({ ...base, allowed_scopes: ['Read:Events'] }), caPem: ca, agentId: A }));
   });
-  it('refuses a subject member that differs from the CN (§9.3)', async () => {
+  it('refuses a subject member that differs from the CN (§9.4)', async () => {
     const keys = await generateKeyPair();
     const caKey = await privateKeyFromPem(read('ca-root.key'));
     const base = parseTemplateExtension(parseCertificate(read('agent-a.crt')));
@@ -317,7 +317,7 @@ describe('the Agent Spawn extension (§10.5)', () => {
   });
 });
 
-describe('§9.3 and §7.1 boundaries, minted to the exact edge', () => {
+describe('§9.4 and §7.1 boundaries, minted to the exact edge', () => {
   let issuer, keys, base;
   beforeAll(async () => {
     issuer = { commonName: 'A2A-Trust-Playground-CA', privateKey: await privateKeyFromPem(read('ca-root.key')) };

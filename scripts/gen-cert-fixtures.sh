@@ -9,7 +9,7 @@
 # Using OpenSSL rather than the page's own PKI.js generator is deliberate. A
 # validator tested only against certificates it produced itself proves that two
 # copies of one bug agree. These are built by an independent implementation, in
-# the exact profile the playground ships under draft-tonyai-a2a-trust-03:
+# the exact profile the playground ships under draft-tonyai-a2a-trust-04:
 #
 #   CA    P-256; basicConstraints critical CA:TRUE, pathlen:0
 #         keyUsage critical keyCertSign, cRLSign
@@ -25,7 +25,7 @@
 #         DER OCTET STRING holding the UTF-8 JCS bytes — `DER:` in an OpenSSL
 #         extension config places raw bytes as the extnValue, which is exactly
 #         that encoding.
-#         validity 1 day = ttl_seconds 86400 (§9.3)
+#         validity 1 day = ttl_seconds 86400 (§9.4)
 #
 # Both profile extensions are critical, so `openssl verify` refuses every agent
 # certificate here with "unhandled critical extension". That is the draft
@@ -261,11 +261,11 @@ issue noncrit-template "$AGENT_A" ec256 noncrit-template.cnf
 leaf_cnf bad-jcs.cnf "$BAD_JCS"
 issue bad-jcs "$AGENT_A" ec256 bad-jcs.cnf
 
-# A one-day certificate whose template says ttl_seconds 900 (§9.3).
+# A one-day certificate whose template says ttl_seconds 900 (§9.4).
 leaf_cnf ttl-exceeded.cnf "$TEMPLATE_A_TTL900"
 issue ttl-exceeded "$AGENT_A" ec256 ttl-exceeded.cnf
 
-# ttl_seconds above the seven-day maximum (§9.3).
+# ttl_seconds above the seven-day maximum (§9.4).
 leaf_cnf ttl-too-long.cnf "$TEMPLATE_A_TTL_LONG"
 issue ttl-too-long "$AGENT_A" ec256 ttl-too-long.cnf -days 9
 

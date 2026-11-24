@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Browser playground for draft-tonyai-a2a-trust-03 — mint a Registry and two agents, delegate a narrower identity, watch it refuse escalation",
+  "description": "Browser playground for draft-tonyai-a2a-trust-04 — mint a Registry and two agents, delegate a narrower identity, watch it refuse escalation",
   "license": "Apache-2.0",
   "scripts": {
     "test": "vitest run",

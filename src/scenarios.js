@@ -8,7 +8,7 @@
  *
  * Two layers of issuance are deliberately visible here:
  *
- *   reissueThroughRegistry   the Registry's gates (§9.1, §9.2, §9.3, the six
+ *   reissueThroughRegistry   the Registry's gates (§9.1, §9.2, §9.4, the six
  *                            steps of §10.2, §19.2) — what a correct CA does
  *   issueRaw                 the CA key with no gate — what a compromised or
  *                            careless CA does, and what the relying party's

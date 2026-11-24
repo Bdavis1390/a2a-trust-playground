@@ -100,7 +100,7 @@ describe('numbers — no coercion', () => {
   });
 });
 
-describe('ttl_seconds — §9.3 caps it at seven days', () => {
+describe('ttl_seconds — §9.4 caps it at seven days', () => {
   it('accepts one second and exactly 604800', () => {
     expect(v.validateTtl(1)).toBe(1);
     expect(v.validateTtl(604800)).toBe(604800);

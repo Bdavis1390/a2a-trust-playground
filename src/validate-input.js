@@ -51,7 +51,7 @@ export const MAX_SCOPE_LENGTH   = 64;
 export const MAX_TEXT_LENGTH    = 128;
 export const MAX_CHILDREN       = 1000;
 export const MAX_NESTING_DEPTH  = 32;
-/** §9.3 — ttl_seconds MUST NOT exceed seven days. */
+/** §9.4 — ttl_seconds MUST NOT exceed seven days. */
 export const MAX_TTL_SECONDS    = 604800;
 /** §19.2 — a nonce is at least 128 bits of CSPRNG output. */
 export const MIN_NONCE_BYTES    = 16;
@@ -167,7 +167,7 @@ export function validateInteger(value, field, min = 0, max = MAX_CHILDREN) {
   return value;
 }
 
-/** §9.3 — a duration in seconds, at least one, at most seven days. */
+/** §9.4 — a duration in seconds, at least one, at most seven days. */
 export function validateTtl(value, field = 'ttl_seconds') {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
     throw new DenyError('ERR_FIELD_RANGE', `${field} must be a positive integer`);

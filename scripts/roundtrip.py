@@ -23,10 +23,10 @@ it.
 
 Until -02 this harness reconstituted the document into ietf-a2a-trust-poc's
 directory layout and called its Python. That implementation is pinned to -00
-and shells out to `openssl verify`, which -03 makes refuse every agent
+and shells out to `openssl verify`, which -04 makes refuse every agent
 certificate by design (§8.2: the Agent Template extension is critical, so a
 validator that does not implement the draft MUST refuse). Asking it to accept
--03 artifacts would be asking the wrong question. The oracle for the X.509
+-04 artifacts would be asking the wrong question. The oracle for the X.509
 layer is now `cryptography`, which is a genuinely independent implementation of
 RFC 5280, and the extension rules are applied here from the draft.
 """
@@ -208,11 +208,11 @@ for aid, cert in certs.items():
     check(f"agent {aid[:8]}… members are flat: strings, integers, arrays of strings (§3)",
           all(isinstance(v, str) or (isinstance(v, int) and not isinstance(v, bool))
               or (isinstance(v, list) and all(isinstance(x, str) for x in v)) for v in obj.values()))
-    check(f"agent {aid[:8]}… subject member equals the subject CN (§9.3)", obj["subject"] == aid)
+    check(f"agent {aid[:8]}… subject member equals the subject CN (§9.4)", obj["subject"] == aid)
     validity = int((cert.not_valid_after_utc - cert.not_valid_before_utc).total_seconds())
-    check(f"agent {aid[:8]}… validity {validity}s does not exceed ttl_seconds {obj['ttl_seconds']} (§9.3)",
+    check(f"agent {aid[:8]}… validity {validity}s does not exceed ttl_seconds {obj['ttl_seconds']} (§9.4)",
           validity <= obj["ttl_seconds"])
-    check(f"agent {aid[:8]}… ttl_seconds within seven days (§9.3)", 1 <= obj["ttl_seconds"] <= 604800)
+    check(f"agent {aid[:8]}… ttl_seconds within seven days (§9.4)", 1 <= obj["ttl_seconds"] <= 604800)
     check(f"agent {aid[:8]}… max_children does not exceed the children can_spawn names (§8.1)",
           obj["max_children"] <= len(obj["can_spawn"]))
     serial = cert.serial_number.to_bytes((cert.serial_number.bit_length() + 8) // 8, "big")

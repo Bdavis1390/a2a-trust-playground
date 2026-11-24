@@ -12,8 +12,10 @@
  * a renumbering moves them, it does not rename them. Verified by reintroducing
  * the -02 bug: an existence check did not notice, a title check did.
  *
- * The draft lives in `docs/draft/`, which IS tracked, so this runs on a fresh
- * clone. The skip is a guard for anyone who removes the file, not the normal path.
+ * Until -04 is posted, its text is read from `docs/private/draft-04/`, which is
+ * gitignored: unposted text stays out of the public repository's history. A
+ * fresh clone skips this file until the posted -04 is copied into `docs/draft/`
+ * and this path moves with it.
  */
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
@@ -22,7 +24,7 @@ import { ERRORS } from '../src/errors.js';
 import { NOT_APPLICABLE } from '../src/pipeline.js';
 
 const DRAFT = fileURLToPath(
-  new URL('../docs/draft/draft-tonyai-a2a-trust-03.txt', import.meta.url),
+  new URL('../docs/private/draft-04/draft-tonyai-a2a-trust-04.txt', import.meta.url),
 );
 
 /** Section number -> title, parsed from the draft body (not its table of contents). */
@@ -43,7 +45,7 @@ const describeIfDraft = available ? describe : describe.skip;
 describeIfDraft('every cited clause exists in the draft', () => {
   const sections = available ? draftSections() : new Map();
 
-  it('the draft parsed into a usable section map, with the -03 sentinels in place', () => {
+  it('the draft parsed into a usable section map, with the -04 sentinels in place', () => {
     expect(sections.size).toBeGreaterThan(40);
     // Sentinels: one per section a future renumber would move. If any of these
     // fails, work through the citation failures rather than re-pointing them.
@@ -53,6 +55,9 @@ describeIfDraft('every cited clause exists in the draft', () => {
     expect(sections.get('18')).toBe('Implementation Status');
     expect(sections.get('19.7')).toBe('Audit Integrity');
     expect(sections.get('19.10')).toBe('Parsing Untrusted Input');
+    // -04 inserted §9.3, so Issuance moved to §9.4.
+    expect(sections.get('9.3')).toBe('WebAuthn Owner Signature');
+    expect(sections.get('9.4')).toBe('Issuance');
   });
 
   /** What each refusal is ABOUT, by title rather than by number. */
@@ -139,9 +144,9 @@ describeIfDraft('every cited clause exists in the draft', () => {
   for (const { code, section } of Object.values(ERRORS)) {
     if (!section) continue;
     it(`${code} cites §${section}, which is still the right clause`, () => {
-      expect(sections.has(section), `§${section} is not a section of -03`).toBe(true);
+      expect(sections.has(section), `§${section} is not a section of -04`).toBe(true);
       expect(sections.get(section),
-        `${code} cites §${section}, which -03 titles "${sections.get(section)}" `
+        `${code} cites §${section}, which -04 titles "${sections.get(section)}" `
         + `rather than "${MEANS[code]}" -- the section was probably renumbered`)
         .toBe(MEANS[code]);
     });
@@ -155,9 +160,10 @@ describeIfDraft('every cited clause exists in the draft', () => {
   it('the titles embedded in the page match the draft', async () => {
     const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
     const block = app.slice(app.indexOf('const SECTION_TITLES = {'));
-    const embedded = [...block.slice(0, block.indexOf('};')).matchAll(/'([0-9.]+)':\s*'([^']+)'/g)];
+    const embedded = [...block.slice(0, block.indexOf('};')).matchAll(/'([0-9.]+)':\s*(?:'([^']+)'|"([^"]+)")/g)];
     expect(embedded.length).toBeGreaterThan(20);
-    for (const [, number, title] of embedded) {
+    for (const [, number, single, double] of embedded) {
+      const title = single ?? double;
       expect(sections.get(number), `§${number} title drifted from the draft`).toBe(title);
     }
   });
@@ -176,10 +182,10 @@ describeIfDraft('every cited clause exists in the draft', () => {
     expect(missing, `cited without a title: ${missing.join(', ')}`).toEqual([]);
   });
 
-  it('the pipeline records -03 sections on its PASS rows', () => {
+  it('the pipeline records -04 sections on its PASS rows', () => {
     const src = readFileSync(new URL('../src/pipeline.js', import.meta.url), 'utf8');
     for (const s of [...src.matchAll(/record\(stages, \d, '([0-9.]+)'/g)].map((m) => m[1])) {
-      expect(sections.has(s), `pipeline records §${s}, which is not in -03`).toBe(true);
+      expect(sections.has(s), `pipeline records §${s}, which is not in -04`).toBe(true);
     }
   });
 });

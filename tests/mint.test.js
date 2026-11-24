@@ -69,7 +69,7 @@ describe('the playground validator accepts its own output', () => {
       await validateCertificate({ certPem: minted.authorities[role].cert_pem, caPem: minted.ca.cert_pem, agentId: cn, role: 'authority', now });
     }
   });
-  it('binds validity to ttl_seconds exactly (§9.3)', () => {
+  it('binds validity to ttl_seconds exactly (§9.4)', () => {
     const c = parseCertificate(minted.agents[1].cert_pem);
     expect((c.notAfter.value - c.notBefore.value) / 1000).toBe(43200);
   });
@@ -129,7 +129,7 @@ function TEMPLATE_OID_FROM_TEXT(text) {
   return m ? m[1] : 'not printed';
 }
 
-describe('§9.1 / §9.2 / §9.3 — the Registry gates', () => {
+describe('§9.1 / §9.2 / §9.4 — the Registry gates', () => {
   let registry;
   beforeAll(async () => { registry = await Registry.create({ now }); });
 
@@ -155,7 +155,7 @@ describe('§9.1 / §9.2 / §9.3 — the Registry gates', () => {
     await refuses('ERR_TEMPLATE_SIGNATURE', registry.issue({ ...a, pa_sig: undefined }));
     await refuses('ERR_TEMPLATE_SIGNATURE', registry.issue({ ...a, owner_sig: '' }));
   });
-  it('refuses to issue a template edited after signing — the gate is applied twice (§9.3)', async () => {
+  it('refuses to issue a template edited after signing — the gate is applied twice (§9.4)', async () => {
     const a = await registry.attest(parentT);
     a.body = { ...a.body, allowed_scopes: [...a.body.allowed_scopes, 'admin:all'] };
     await refuses('ERR_TEMPLATE_SIGNATURE', registry.issue(a));
@@ -176,7 +176,7 @@ describe('§9.1 / §9.2 / §9.3 — the Registry gates', () => {
     const e = await refuses('ERR_TEMPLATE_SIGNATURE', registry.issue({ ...a, pa_sig: a.owner_sig }));
     expect(e.detail).toMatch(/Policy Authority/);
   });
-  it('copies the signed members into the extension unaltered and sets the CN from subject (§9.3)', async () => {
+  it('copies the signed members into the extension unaltered and sets the CN from subject (§9.4)', async () => {
     const issued = await registry.issue(await registry.attest(parentT), { now });
     const c = parseCertificate(issued.cert_pem);
     expect(parseTemplateExtension(c)).toEqual(parentT);

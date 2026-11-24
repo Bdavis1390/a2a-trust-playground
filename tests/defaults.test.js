@@ -58,7 +58,7 @@ describe('the seeded chain is shaped for the demonstration', () => {
     const s = spawnOf(childOf(doc));
     expect(s.parent_agent_id).toBe(parentOf(doc).metadata.agent_id);
   });
-  it('TTLs: one day for the parent, twelve hours for the child, and validity matches (§9.3, §10.3)', () => {
+  it('TTLs: one day for the parent, twelve hours for the child, and validity matches (§9.4, §10.3)', () => {
     expect(templateOf(parentOf(doc)).ttl_seconds).toBe(PARENT_TTL_SECONDS);
     expect(templateOf(childOf(doc)).ttl_seconds).toBe(CHILD_TTL_SECONDS);
     const c = parseCertificate(childOf(doc).cert_pem);

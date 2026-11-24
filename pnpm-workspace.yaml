@@ -1,7 +1,13 @@
 allowBuilds:
   esbuild: true
 
-# test-exclude (via @vitest/coverage-v8) accepts glob ^10, and glob 10.x is
-# deprecated upstream. The API is unchanged through 13; pin the current release.
+# Transitive test-toolchain packages pinned past known advisories, each to the
+# newest fixed release at least two weeks old (2026-11-24):
+#   vite 7.3.8           GHSA-587h-7wmj-h5pm and four others (<=7.3.6)
+#   source-map-js 1.2.2  GHSA-68fv-2mgg-jv7q (<1.2.2)
 overrides:
-  glob: 13.0.6
+  vite: 7.3.8
+  source-map-js: 1.2.2
+  # One asn1js for the playground and pkijs (whose range ^3.0.6 allows it):
+  # pkijs recognizes only structures built by its own copy.
+  asn1js: 3.1.0

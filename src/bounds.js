@@ -30,7 +30,7 @@ import {
   assertFlatObject, FRESHNESS_WINDOW_MS,
 } from './validate-input.js';
 import { GRANT_FIELDS, ENVELOPE_FIELDS } from './canonical.js';
-import { publicKeyFromCertificate, verifyBody } from './crypto-sign.js';
+import { publicKeyFromCertificate, verifyBody, SIGNATURE_ROWS, assertSignerRowSupported } from './crypto-sign.js';
 import { parseCertificate, subjectCN, spkiHex } from './x509.js';
 
 /**
@@ -247,7 +247,7 @@ export function assertScopeSubset(requested, allowed, { label = 'requested' } = 
  * @param {number} [opts.spawnsUnderGrant]  children this document names under the grant
  */
 export async function validateGrant({
-  grant, childTemplate, parentTemplate, ownerCertPem, paCertPem, now, spawnsUnderGrant = 1,
+  grant, childTemplate, parentTemplate, ownerCertPem, paCertPem, now, spawnsUnderGrant = 1, rows = SIGNATURE_ROWS,
 }) {
   if (grant === null || typeof grant !== 'object' || Array.isArray(grant)) {
     throw new DenyError('ERR_GRANT_INVALID', 'grant is not an envelope');
@@ -286,6 +286,8 @@ export async function validateGrant({
   }
   const ownerKey = await publicKeyFromCertificate(ownerCertPem);
   const paKey = await publicKeyFromCertificate(paCertPem);
+  assertSignerRowSupported(ownerKey, rows, 'Owner');
+  assertSignerRowSupported(paKey, rows, 'Policy Authority');
   if (!(await verifyBody(body, grant.owner_sig, ownerKey))) {
     throw new DenyError('ERR_GRANT_INVALID', 'Owner signature does not verify over the grant');
   }

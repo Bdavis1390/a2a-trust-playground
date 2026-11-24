@@ -45,6 +45,8 @@ import {
 } from './bounds.js';
 import { AuditChain } from './audit-chain.js';
 import { assertWithinHours } from './hours.js';
+import { assertCarriedAttestation } from './attestation.js';
+import { SIGNATURE_ROWS, assertSignatureRows } from './crypto-sign.js';
 
 export const DRAFT = 'draft-tonyai-a2a-trust-04';
 
@@ -67,7 +69,7 @@ const STAGE_NAMES = Object.freeze({
 });
 
 /** Node and metadata members the chain document may carry. Anything else is refused. */
-const KNOWN_NODE_FIELDS = new Set(['role', 'cert_pem', 'key_pem', 'metadata', 'requested_scopes']);
+const KNOWN_NODE_FIELDS = new Set(['role', 'cert_pem', 'key_pem', 'metadata', 'requested_scopes', 'attestation']);
 const KNOWN_AGENT_METADATA = new Set(['agent_id', 'parent_agent_id']);
 const KNOWN_ANCHOR_METADATA = new Set(['subject']);
 
@@ -98,7 +100,9 @@ function record(stages, n, section, result, detail, subject = null) {
  * @param {string} [input.version]  build stamp for the export
  * @returns {Promise<object>} the export document; never throws
  */
-export async function runPipeline({ document, now = new Date(), version = '1.0.0+dev' }) {
+export async function runPipeline({
+  document, now = new Date(), version = '1.0.0+dev', signatureRows = SIGNATURE_ROWS,
+}) {
   const stages = [];
   // Pessimistic by construction: only an unbroken run through stage 9 sets PASS.
   let verdict = 'DENY';
@@ -126,6 +130,9 @@ export async function runPipeline({ document, now = new Date(), version = '1.0.0
   };
 
   try {
+    // §3.1 — the rows of Table 2 this relying party supports: a setting, and
+    // a change to it is a change of rules (§12.1).
+    const rows = assertSignatureRows(signatureRows);
     const chain = Array.isArray(document?.chain) ? document.chain : null;
     if (!chain || chain.length === 0) {
       throw new DenyError('ERR_SCHEMA_VIOLATION', 'document carries no chain');
@@ -241,6 +248,14 @@ export async function runPipeline({ document, now = new Date(), version = '1.0.0
         throw new DenyError('ERR_PARENT_MISMATCH',
           `${label}: the certificate attests parent ${r.spawn.parent_agent_id.slice(0, 8)}…, the chain names ${claimedParent.slice(0, 8)}…`);
       }
+      // §12.1 — where the document carries the template's attestation, it is
+      // checked under this relying party's current rules.
+      if ('attestation' in node) {
+        await assertCarriedAttestation({
+          envelope: node.attestation, template: r.template, certNotBefore: r.cert.notBefore.value,
+          authorities: document.authorities, caCert, signers: crl.signers ?? [], rows,
+        });
+      }
       byId.set(meta.agent_id, {
         template: r.template, spawn: r.spawn, notAfter: r.cert.notAfter.value, node, label,
       });
@@ -350,7 +365,7 @@ export async function runPipeline({ document, now = new Date(), version = '1.0.0
           const body = await validateGrant({
             grant: document.grant, childTemplate: c.template, parentTemplate: p.template,
             ownerCertPem: authorities.owner.cert_pem, paCertPem: authorities.pa.cert_pem,
-            now, spawnsUnderGrant: underGrant,
+            now, spawnsUnderGrant: underGrant, rows,
           });
           // §10.5 — a cross-organizational spawn records the grant it was
           // issued under, and it must be THIS grant: that member is what lets
@@ -384,7 +399,7 @@ export async function runPipeline({ document, now = new Date(), version = '1.0.0
         await validateGrant({
           grant: document.grant, childTemplate: c.template, parentTemplate: p.template,
           ownerCertPem: authorities.owner.cert_pem, paCertPem: authorities.pa.cert_pem,
-          now, spawnsUnderGrant: 0,
+          now, spawnsUnderGrant: 0, rows,
         });
         step('CROSS-ORG GRANT', 'PASS', 'grant verifies; no spawn in this chain crosses an organization, so it is unused');
       } else {
@@ -404,7 +419,7 @@ export async function runPipeline({ document, now = new Date(), version = '1.0.0
           document, templates, now,
           ownerCertPem: authorities.owner.cert_pem,
           paCertPem: authorities.pa.cert_pem,
-          onStage: (n, detail) => completed.push([n, detail]),
+          onStage: (n, detail) => completed.push([n, detail]), rows,
         });
       } catch (e) {
         if (e instanceof DenyError) { e.subject = 'POLICY UPDATE'; step('POLICY UPDATE', 'DENY', e.detail || e.title); }
@@ -435,7 +450,7 @@ export async function runPipeline({ document, now = new Date(), version = '1.0.0
     for (const envelope of policiesInForce) {
       const r = await validatePolicyUpdate({
         document: { policy: envelope }, templates, now,
-        ownerCertPem: authorities.owner.cert_pem, paCertPem: authorities.pa.cert_pem,
+        ownerCertPem: authorities.owner.cert_pem, paCertPem: authorities.pa.cert_pem, rows,
       });
       if (inForce.has(r.subject)) {
         throw new DenyError('ERR_SCHEMA_VIOLATION', `two policies in force for ${r.subject.slice(0, 8)}… — a subject has one`);

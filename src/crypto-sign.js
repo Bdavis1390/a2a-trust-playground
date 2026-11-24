@@ -49,6 +49,34 @@ const SUITES = Object.freeze({
 });
 
 /** Which suite a CryptoKey belongs to, from the key's own algorithm. */
+/** §3.1 Table 2 — the four rows, by key type. */
+export const SIGNATURE_ROWS = Object.freeze(['P-256', 'Ed25519', 'RSA', 'P-384']);
+/** §3.1 — "A relying party MUST support the ECDSA P-256 and Ed25519 rows of this table". */
+export const REQUIRED_SIGNATURE_ROWS = Object.freeze(['P-256', 'Ed25519']);
+
+/** A relying party's (or Registry's) supported rows: a subset of Table 2 including the two it MUST support. */
+export function assertSignatureRows(rows) {
+  if (!Array.isArray(rows) || rows.some((r) => !SIGNATURE_ROWS.includes(r))
+      || REQUIRED_SIGNATURE_ROWS.some((r) => !rows.includes(r))) {
+    throw new DenyError('ERR_SIGNATURE_ALGORITHM',
+      'a relying party supports a subset of the rows of Table 2 that includes P-256 and Ed25519 (§3.1)');
+  }
+  return rows;
+}
+
+/**
+ * §3.1 — "A relying party MUST refuse a signature whose signer key falls in a
+ * row it does not support."
+ */
+export function assertSignerRowSupported(key, rows, label) {
+  const row = suiteForKey(key).type;
+  if (!rows.includes(row)) {
+    throw new DenyError('ERR_SIGNATURE_ALGORITHM',
+      `the ${label} key is ${row}, a row of Table 2 this relying party does not support`);
+  }
+  return row;
+}
+
 export function suiteForKey(key) {
   const a = key?.algorithm ?? {};
   if (a.name === 'RSA-PSS') {

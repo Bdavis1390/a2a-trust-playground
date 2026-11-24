@@ -49,7 +49,10 @@ import {
   RelativeDistinguishedNames, CRLDistributionPoints, DistributionPoint, AltName,
 } from 'pkijs';
 import { preimage } from './crypto-sign.js';
-import { signBody, verifyBody, publicKeyFromCertificate, signEnvelope, contentHash } from './crypto-sign.js';
+import {
+  signBody, verifyBody, publicKeyFromCertificate, signEnvelope, contentHash, suiteForKey,
+  SIGNATURE_ROWS, assertSignatureRows,
+} from './crypto-sign.js';
 import {
   TEMPLATE_EXT_OID, SPAWN_EXT_OID, assertTemplateMembers, parseCertificate, subjectCN, OID, KEY_USAGE,
   MAX_SERIAL_OCTETS, TRUST_DOMAIN, validateCertificate, serialHex,
@@ -99,6 +102,19 @@ export const SERIAL_RANDOM_OCTETS = MAX_SERIAL_OCTETS - 1;
 const POLICY_REF = /^policy-store\/([0-9a-f-]{36})\/current$/;
 
 const KEY_PARAMS = Object.freeze({ name: 'ECDSA', namedCurve: 'P-256' });
+
+/**
+ * Signer keys for the Owner and Policy Authority (§9.2), by Table 2 row. The
+ * page mints P-256; an RSA pair exists to show a change of rules (§12.1).
+ */
+async function generateSignerKeyPair(keyType = 'P-256') {
+  if (keyType === 'P-256') return generateKeyPair();
+  if (keyType === 'RSA') {
+    return crypto.subtle.generateKey({ name: 'RSA-PSS', modulusLength: 3072,
+      publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  }
+  throw new Error(`no signer key type ${keyType}`);
+}
 
 /** Generate a P-256 keypair (§7.1: 128-bit security, EC RECOMMENDED). */
 export async function generateKeyPair() {
@@ -381,6 +397,8 @@ export class Registry {
     this.issued = new Map();
     /** §12.1, §14 — revocation entries for single agent certificates, by serial (crl.certificates). */
     this.certificateRevocations = [];
+    /** §3.1 — the rows of Table 2 this Registry's rules support. */
+    this.rows = [...SIGNATURE_ROWS];
   }
 
   /**
@@ -436,7 +454,7 @@ export class Registry {
    * Mint a Registry: root CA, Owner and Policy Authority (§9.2 — independent
    * keys, each holding a CA-issued certificate).
    */
-  static async create({ caCommonName = CA_COMMON_NAME, now = new Date(), onProgress = () => {} } = {}) {
+  static async create({ caCommonName = CA_COMMON_NAME, now = new Date(), onProgress = () => {}, signerKeyType = 'P-256' } = {}) {
     onProgress('root CA', 1, 3);
     const caKeys = await generateKeyPair();
     const caCert = await issueCertificate({
@@ -450,11 +468,17 @@ export class Registry {
     };
     const issuer = { commonName: caCommonName, privateKey: caKeys.privateKey };
 
+    const authorities = await Registry.mintSigners({ issuer, keyType: signerKeyType, now, onProgress });
+    return new Registry({ commonName: caCommonName, ca, authorities, now });
+  }
+
+  /** The Owner and Policy Authority certificates (§9.2): independent keys, each CA-issued. */
+  static async mintSigners({ issuer, keyType = 'P-256', now, onProgress = () => {} }) {
     const authorities = {};
     let step = 1;
     for (const [role, cn] of [['owner', OWNER_COMMON_NAME], ['pa', PA_COMMON_NAME]]) {
       onProgress(cn, ++step, 3);
-      const keys = await generateKeyPair();
+      const keys = await generateSignerKeyPair(keyType);
       const cert = await issueCertificate({
         commonName: cn, subjectPublicKey: keys.publicKey, issuer, isCa: false,
         notBefore: now, notAfter: new Date(now.getTime() + AUTHORITY_VALIDITY_SECONDS * 1000),
@@ -464,7 +488,37 @@ export class Registry {
         key_pem: await privateKeyToPem(keys.privateKey), privateKey: keys.privateKey,
       };
     }
-    return new Registry({ commonName: caCommonName, ca, authorities, now });
+    return authorities;
+  }
+
+  /**
+   * §12.1 — "The only way forward is a fresh attestation of the same terms":
+   * new signer keys, in a row the current rules support, to attest with.
+   */
+  async rekeySigners({ keyType = 'P-256', now = this.now } = {}) {
+    this.authorities = await Registry.mintSigners({ issuer: this.issuer, keyType, now });
+    await this.audit.append({ action: 'rekey_signers', outcome: 'ALLOWED', detail: `Owner and Policy Authority re-keyed (${keyType})` }, now);
+  }
+
+  /**
+   * §12.1, §3.1 — the Registry's rules change to support only `rows` of Table
+   * 2. An attestation signed by a key in another row no longer passes, and is
+   * not grandfathered: every live certificate issued under it is revoked
+   * (§14), so every relying party refuses it.
+   *
+   * @returns {Promise<string[]>} the serials revoked
+   */
+  async applyRules({ rows, now = this.now }) {
+    this.rows = [...assertSignatureRows(rows)];
+    const revoked = [];
+    for (const [subject, issued] of this.issued) {
+      if (issued.notAfter > now && Array.isArray(issued.signerRows)
+          && issued.signerRows.some((r) => !this.rows.includes(r))) {
+        await this.revokeCertificate({ serial: issued.serial, subject, reason: 'privilegeWithdrawn', now });
+        revoked.push(issued.serial);
+      }
+    }
+    return revoked;
   }
 
   /**
@@ -475,7 +529,7 @@ export class Registry {
    * the counts start empty: a rebuilt Registry has forgotten what it issued,
    * which is the failure §19.2's retention rule exists to name.
    */
-  static async fromDocument(doc, { now = new Date() } = {}) {
+  static async fromDocument(doc, { now = new Date(), rows = SIGNATURE_ROWS } = {}) {
     const { privateKeyFromPem } = await import('./crypto-sign.js');
     const anchor = (doc.chain ?? []).find((n) => n.role === 'ca');
     if (!anchor?.cert_pem || !anchor?.key_pem) {
@@ -503,10 +557,19 @@ export class Registry {
     registry.certificateRevocations = validateCertificateRevocations(structuredClone(doc.crl?.certificates ?? []));
     // §12.1 — what this Registry issued, read back from the chain it stored,
     // so a new certificate for a Subject revokes the one already there.
+    registry.rows = [...assertSignatureRows(rows)];
+    // The signers' rows are known where the document carries the attestation
+    // and it verifies under the signer certificates; otherwise not.
+    const ownerKey = await publicKeyFromCertificate(authorities.owner.cert_pem);
+    const paKey = await publicKeyFromCertificate(authorities.pa.cert_pem);
     for (const node of doc.chain ?? []) {
       if (node?.role !== 'agent' || !node.cert_pem) continue;
       const cert = parseCertificate(node.cert_pem);
-      registry.issued.set(subjectCN(cert), { serial: serialHex(cert), notAfter: cert.notAfter.value });
+      const a = node.attestation;
+      const known = a !== null && typeof a === 'object'
+        && await verifyBody(a.body, a.owner_sig, ownerKey) && await verifyBody(a.body, a.pa_sig, paKey);
+      registry.issued.set(subjectCN(cert), { serial: serialHex(cert), notAfter: cert.notAfter.value,
+        signerRows: known ? [suiteForKey(ownerKey).type, suiteForKey(paKey).type] : null });
     }
     const policies = doc.policies ?? [];
     if (!Array.isArray(policies)) {
@@ -585,6 +648,18 @@ export class Registry {
     }
     const ownerKey = await publicKeyFromCertificate(this.authorities.owner.cert_pem);
     const paKey = await publicKeyFromCertificate(this.authorities.pa.cert_pem);
+    // §3.1, §12.1 — the signers' rows under this Registry's current rules. An
+    // attestation it verified before and that now fails is not grandfathered.
+    const key = await Registry.attestationKey(attested);
+    const signerRows = [suiteForKey(ownerKey).type, suiteForKey(paKey).type];
+    const unsupported = signerRows.find((r) => !this.rows.includes(r));
+    if (unsupported && this.attestations.has(key)) {
+      throw new DenyError('ERR_NOT_GRANDFATHERED',
+        `this template was attested with a ${unsupported} key, a row the Registry's rules no longer support; the attestation is not grandfathered, and only a fresh attestation of the same terms can be issued`);
+    }
+    if (unsupported) {
+      throw new DenyError('ERR_SIGNATURE_ALGORITHM', `a signer key is ${unsupported}, a row of Table 2 this Registry does not support`);
+    }
     if (!(await verifyBody(body, attested.owner_sig, ownerKey))) {
       throw new DenyError('ERR_TEMPLATE_SIGNATURE', 'Owner signature does not verify over the template');
     }
@@ -594,7 +669,6 @@ export class Registry {
     // §9.4 — the signers as of the time of attestation: recorded the first
     // time both signatures verify, and used at every later issuance from the
     // same signed template, a renewal included. Recorded only once valid.
-    const key = await Registry.attestationKey(attested);
     const attestedAt = this.attestations.get(key) ?? now;
     await this.assertSignersValidAt(attestedAt);
     if (!this.attestations.has(key)) this.attestations.set(key, now);
@@ -612,7 +686,7 @@ export class Registry {
     if (prior && prior.notAfter > now) {
       await this.revokeCertificate({ serial: prior.serial, subject: body.subject, reason: 'superseded', now });
     }
-    this.issued.set(body.subject, { serial: serialHex(cert), notAfter });
+    this.issued.set(body.subject, { serial: serialHex(cert), notAfter, signerRows });
     if (record) {
       await this.audit.append({
         action: 'issue_template', outcome: 'ALLOWED', agent: body.subject,
@@ -624,6 +698,7 @@ export class Registry {
       cert, cert_pem: await toPem(cert),
       key_pem: await privateKeyToPem(keys.privateKey), privateKey: keys.privateKey,
       template: body, spawn,
+      attestation: { body: attested.body, owner_sig: attested.owner_sig, pa_sig: attested.pa_sig },
     };
   }
 
@@ -873,9 +948,9 @@ export class Registry {
  * @param {(step: string, i: number, total: number) => void} [opts.onProgress]
  */
 export async function mintChain({ parent, child = null, now = new Date(), onProgress = () => {},
-                                  caCommonName = CA_COMMON_NAME }) {
+                                  caCommonName = CA_COMMON_NAME, signerKeyType = 'P-256' }) {
   const total = child ? 5 : 4;
-  const registry = await Registry.create({ caCommonName, now, onProgress: (l, i) => onProgress(l, i, total) });
+  const registry = await Registry.create({ caCommonName, now, onProgress: (l, i) => onProgress(l, i, total), signerKeyType });
 
   onProgress(`agent ${parent.subject.slice(0, 8)}`, 4, total);
   const parentAgent = await registry.issue(await registry.attest(parent), { now });

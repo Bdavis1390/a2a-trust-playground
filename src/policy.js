@@ -39,7 +39,9 @@ import {
   ENVELOPE_FIELDS, POLICY_FIELDS, REQUIRED_POLICY_FIELDS, TEMPLATE_FIELDS, TEMPLATE_OPTIONAL_FIELDS,
 } from './canonical.js';
 import { validateHoursPair } from './hours.js';
-import { verifyBody, publicKeyFromCertificate, contentHash } from './crypto-sign.js';
+import {
+  verifyBody, publicKeyFromCertificate, contentHash, SIGNATURE_ROWS, assertSignerRowSupported,
+} from './crypto-sign.js';
 import { parseCertificate, subjectCN, spkiHex } from './x509.js';
 import {
   validateUuid, validateText, validateScopeSet, validateTimestamp, assertFlatObject, FRESHNESS_WINDOW_MS,
@@ -254,7 +256,7 @@ export async function assertPolicyIntegrity(body, {
  * @returns {Promise<{applicable: boolean, detail: string, subject: string|null}>}
  */
 export async function validatePolicyUpdate({
-  document, templates, ownerCertPem, paCertPem, now = new Date(), onStage = () => {},
+  document, templates, ownerCertPem, paCertPem, now = new Date(), onStage = () => {}, rows = SIGNATURE_ROWS,
 }) {
   if (!isPolicyUpdate(document)) {
     return { applicable: false, detail: 'not a policy update', subject: null };
@@ -291,6 +293,8 @@ export async function validatePolicyUpdate({
   //    verified before any member of body is acted on (§3.1, §19.10): input
   //    nobody signed is discarded before it is interpreted.
   const ownerKey = await publicKeyFromCertificate(ownerCertPem);
+  assertSignerRowSupported(ownerKey, rows, 'Owner');
+  assertSignerRowSupported(await publicKeyFromCertificate(paCertPem), rows, 'Policy Authority');
   if (!(await verifyBody(body, ownerSig, ownerKey))) {
     throw new DenyError('ERR_OWNER_SIG_INVALID', 'owner signature does not verify over the policy body');
   }

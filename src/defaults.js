@@ -102,7 +102,7 @@ export async function seedAuditChain({
  * @param {Date}   [opts.now]
  * @param {(label: string, i: number, total: number) => void} [opts.onProgress]
  */
-export async function buildDefaultDocument({ now = new Date(), onProgress } = {}) {
+export async function buildDefaultDocument({ now = new Date(), onProgress, signerKeyType = 'P-256', withAttestations = false } = {}) {
   const parentId = newAgentId();
   const childId = newAgentId();
 
@@ -115,7 +115,10 @@ export async function buildDefaultDocument({ now = new Date(), onProgress } = {}
     ttlSeconds: CHILD_TTL_SECONDS, permittedOperations: ['read'],
   });
 
-  const minted = await mintChain({ parent, child, now, onProgress });
+  const minted = await mintChain({ parent, child, now, onProgress, signerKeyType });
+  // §12.1 — optionally, each agent node carries the attestation its
+  // certificate was issued from, which a relying party then checks.
+  const attestationOf = (agent) => (withAttestations ? { attestation: agent.attestation } : {});
   const [parentCert, childCert] = minted.agents;
 
   // The policy UPDATE narrows the child to a subset of its own ceiling. Valid,
@@ -149,6 +152,7 @@ export async function buildDefaultDocument({ now = new Date(), onProgress } = {}
         cert_pem: parentCert.cert_pem,
         key_pem: parentCert.key_pem,
         metadata: { agent_id: parentId },
+        ...attestationOf(parentCert),
       },
       {
         role: 'agent',
@@ -156,6 +160,7 @@ export async function buildDefaultDocument({ now = new Date(), onProgress } = {}
         key_pem: childCert.key_pem,
         metadata: { agent_id: childId, parent_agent_id: parentId },
         requested_scopes: ['read:events'],
+        ...attestationOf(childCert),
       },
     ],
 

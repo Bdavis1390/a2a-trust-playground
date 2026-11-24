@@ -65,6 +65,7 @@ const SPECS = [
   ['ERR_PARENT_MISMATCH',      '10.5', 2, 'the parent the certificate attests is not the parent the chain names'],
   ['ERR_NONCE_REUSED',         '19.2', 2, 'a spawn nonce was presented more than once'],
   ['ERR_DUPLICATE_SUBJECT',    '12.1', 2, 'one subject presents two unrevoked certificates'],
+  ['ERR_NOT_GRANDFATHERED',    '12.1', 2, 'an attestation the current rules refuse is not grandfathered'],
   // Catalogued at stage 3, not 2: `assertNotRevoked` runs at the same point in
   // the walk as ERR_AGENT_REVOKED, right after the stage-2 X.509 identity
   // check records PASS. A stage-2 code here would overwrite that PASS row

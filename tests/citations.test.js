@@ -99,6 +99,7 @@ describeIfDraft('every cited clause exists in the draft', () => {
     ERR_PARENT_MISMATCH: 'Encoding of Spawn Provenance',
     ERR_NONCE_REUSED: 'Replay Attacks',
     ERR_DUPLICATE_SUBJECT: 'Full Re-Verification Required',
+    ERR_NOT_GRANDFATHERED: 'Full Re-Verification Required',
     ERR_AGENT_DISABLED: 'Template Lifecycle',
     ERR_AGENT_REVOKED: 'Revocation',
     ERR_AUTHORITY_CHAIN: 'Dual Attestation',

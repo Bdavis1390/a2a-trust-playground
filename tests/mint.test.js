@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import {
   Registry, mintChain, newAgentId, newNonce, generateKeyPair, issueCertificate, toPem,
-  DEMO_NOTICE_OID, FRESHNESS_WINDOW_MS, CRL_URI, OWNER_COMMON_NAME,
+  FRESHNESS_WINDOW_MS, CRL_URI, OWNER_COMMON_NAME,
 } from '../src/mint.js';
 import { templateFor } from '../src/defaults.js';
 import {
@@ -113,9 +113,9 @@ describe('OpenSSL and the minted certificates', () => {
   });
   it('cleans up', () => rmSync(dir, { recursive: true, force: true }));
 });
-/** The extension OID as OpenSSL prints it: full decimal form. */
+/** The extension OID as OpenSSL prints it: full decimal form (§17.1). */
 function TEMPLATE_OID_FROM_TEXT(text) {
-  const m = /(2\.25\.318754453516410815925104555075461256891)/.exec(text);
+  const m = /(1\.3\.6\.1\.4\.1\.67648\.1)/.exec(text);
   return m ? m[1] : 'not printed';
 }
 
@@ -370,9 +370,6 @@ describe('identifiers and nonces', () => {
     expect(a).not.toBe(b);
   });
   it('nonces are 128 bits of base64', () => expect(Buffer.from(newNonce(), 'base64').length).toBe(16));
-  it('the demo OID is the UUID arc form of 15b1bbb1-6b8d-451b-80e9-636fbe6e69cd', () => {
-    expect(DEMO_NOTICE_OID).toBe(`2.25.${BigInt('0x15b1bbb16b8d451b80e9636fbe6e69cd')}`);
-  });
   it('the owner constant is what the seed binds templates to', () => expect(OWNER_COMMON_NAME).toBe('owner-authority'));
   it('keys are P-256', async () => {
     const k = await generateKeyPair();

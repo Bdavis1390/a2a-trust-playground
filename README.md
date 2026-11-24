@@ -255,7 +255,7 @@ Things this deliberately is not, so they are not mistaken for oversights:
 | **One Registry** | The page mints one CA and one Owner / Policy Authority pair, and plays the grantor's authorities too when a spawn crosses organizations — the "federated CA" option of §13.3. |
 | **In-memory revocation** | The CRL and the Registry's DISABLED list are fields in the document. Every leaf carries a `cRLDistributionPoints` pointing at a `.invalid` host (§14.4), honest that there is no live CRL. |
 | **Not an interoperability test** | It exercises one implementation of the draft. What the draft actually needs is an *independent* one — which is what this repository is for. |
-| **Self-assigned OIDs** | The two profile extensions and the demo notice use OIDs under the `2.25` UUID arc, which is self-assigning: `2.25.` followed by the decimal form of a UUID. That gives them the collision probability of the UUID itself and no more (§17.1). |
+| **-03 OIDs not recognized** | The two profile extensions use the OIDs of §17.1, under Private Enterprise Number 67648 with every arc within 64 bits. -03's `2.25` UUID-arc OIDs are not recognized, so a certificate minted under -03 is refused for its unknown critical extension. |
 
 ---
 

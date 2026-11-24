@@ -14,11 +14,11 @@
 #   CA    P-256; basicConstraints critical CA:TRUE, pathlen:0
 #         keyUsage critical keyCertSign, cRLSign
 #         nameConstraints critical, permitted dirName C=US / O=PhalanxAI A2A
-#         Playground / OU=DEMO ONLY - NOT FOR PRODUCTION; demo notice NON-critical
+#         Playground / OU=DEMO ONLY - NOT FOR PRODUCTION
 #
 #   leaf  P-256; basicConstraints critical CA:FALSE; keyUsage critical
 #         digitalSignature; extendedKeyUsage critical clientAuth;
-#         cRLDistributionPoints (§14.4); demo notice NON-critical
+#         cRLDistributionPoints (§14.4)
 #         agents additionally carry the CRITICAL Agent Template extension (§8.2)
 #         and, for a child, the CRITICAL Agent Spawn extension (§10.5); both a
 #         DER OCTET STRING holding the UTF-8 JCS bytes — `DER:` in an OpenSSL
@@ -36,10 +36,11 @@ set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT="$ROOT/tests/fixtures/certs"
-TEMPLATE_OID="2.25.318754453516410815925104555075461256891"
-SPAWN_OID="2.25.316124730704531463413455892107752909312"
-DEMO_OID="2.25.28836631322710226650474936410307455437"
-NOTICE="PhalanxAI A2A Playground - demonstration only, not valid for any production use"
+# §17.1 — Private Enterprise Number 67648, every arc within 64 bits.
+TEMPLATE_OID="1.3.6.1.4.1.67648.1"
+SPAWN_OID="1.3.6.1.4.1.67648.2"
+# -03's Agent Template OID (128-bit UUID arc), for the certificate -04 refuses.
+DRAFT03_TEMPLATE_OID="2.25.318754453516410815925104555075461256891"
 DN_PREFIX="/C=US/O=PhalanxAI A2A Playground/OU=DEMO ONLY - NOT FOR PRODUCTION"
 CDP="URI:http://crl.a2a-playground.invalid/ca.crl"
 
@@ -81,7 +82,6 @@ basicConstraints=critical,CA:TRUE,pathlen:0
 keyUsage=critical,keyCertSign,cRLSign
 subjectKeyIdentifier=hash
 nameConstraints=critical,permitted;dirName:demo_dn,permitted;DNS:.invalid,permitted;email:.invalid
-$DEMO_OID=ASN1:UTF8String:$NOTICE
 [demo_dn]
 C=US
 O=PhalanxAI A2A Playground
@@ -97,7 +97,6 @@ leaf_cnf () {
     echo "extendedKeyUsage=critical,clientAuth"
     echo "subjectKeyIdentifier=hash"
     echo "crlDistributionPoints=$CDP"
-    echo "$DEMO_OID=ASN1:UTF8String:$NOTICE"
     if [ -n "$2" ]; then echo "$TEMPLATE_OID=critical,DER:$2"; fi
     if [ $# -ge 3 ]; then printf '%s\n' "$3"; fi
   } > "$1"
@@ -191,10 +190,12 @@ openssl x509 -req -in repurposed.csr -CA ca-root.crt -CAkey ca-root.key -set_ser
   -out repurposed.crt -days 365 -extfile agent-a.cnf -extensions v3 -sha256 2>/dev/null
 rm -f repurposed.csr
 
-# An unrecognised CRITICAL extension: RFC 5280 §4.2 requires refusal.
-leaf_cnf critical.cnf "$TEMPLATE_A"
-sed -i '' "s|^$DEMO_OID=ASN1|$DEMO_OID=critical,ASN1|" critical.cnf
-issue critical-demo-ext "$AGENT_A" ec256 critical.cnf
+# A -03 certificate: its Agent Template extension under -03's 2.25 OID, which
+# -04 no longer recognizes, so it is an unrecognised CRITICAL extension
+# (RFC 5280 §4.2 requires refusal; -04 §17.1).
+leaf_cnf draft03.cnf ""
+echo "$DRAFT03_TEMPLATE_OID=critical,DER:$TEMPLATE_A" >> draft03.cnf
+issue draft03-agent "$AGENT_A" ec256 draft03.cnf
 
 # ── Structurally wrong rather than cryptographically wrong ──────────────────
 # All of these verify under `openssl verify -ignore_critical`. That is why they

@@ -25,7 +25,7 @@
  */
 
 import { buildDefaultDocument, seedAuditChain, PARENT_TTL_SECONDS } from './defaults.js';
-import { Registry, newAgentId, newNonce, FRESHNESS_WINDOW_MS } from './mint.js';
+import { Registry, newAgentId, newNonce, derToPem, FRESHNESS_WINDOW_MS } from './mint.js';
 import { KEY_USAGE } from './x509.js';
 import { signEnvelope, privateKeyFromPem, contentHash } from './crypto-sign.js';
 import {
@@ -947,10 +947,12 @@ const SABOTAGE = [
       return 'chain[2].cert_pem'; } },
   { phase: 'IDENTITY', label: 'Corrupt the certificate', section: '7', apply: (d) => {
       const c = childOf(d);
-      const lines = c.cert_pem.split('\n');
-      const mid = Math.floor(lines.length / 2);
-      lines[mid] = lines[mid].startsWith('A') ? `B${lines[mid].slice(1)}` : `A${lines[mid].slice(1)}`;
-      c.cert_pem = lines.join('\n');
+      // One bit inside the signed template JSON: the DER still parses, so the
+      // signature is what catches it.
+      const binary = atob(c.cert_pem.replace(/-----[^-]+-----|\s/g, ''));
+      const der = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
+      der[binary.indexOf('"subject"') + 1] ^= 0x01;
+      c.cert_pem = derToPem(der, 'CERTIFICATE');
       return 'chain[2].cert_pem'; } },
   { phase: 'IDENTITY', label: 'Forge the parent link', section: '10.5', apply: (d) => {
       // The chain names a different parent than the CA attested. Under -02 the

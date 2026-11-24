@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { describeCertificate, describeName, VALIDATION_STEPS, normalizeOid } from '../src/x509-explain.js';
 import { parseCertificate, TEMPLATE_EXT_OID, SPAWN_EXT_OID } from '../src/x509.js';
 import { ERRORS } from '../src/errors.js';
-import { mintChain, DEMO_NOTICE_OID } from '../src/mint.js';
+import { mintChain } from '../src/mint.js';
 import { toPem } from '../src/mint.js';
 import { Extension } from 'pkijs';
 import { replaceExtension, resign } from './support/cert-surgery.js';
@@ -151,15 +151,10 @@ describe('extension decoding', () => {
     expect(d.extensions.find((e) => e.name === 'basicConstraints').summary).toBe('CA:TRUE, pathlen:0');
     expect(d.extensions.find((e) => e.name === 'keyUsage').value).toEqual(['keyCertSign', 'cRLSign']);
   });
-  it('renders the demo notice as readable text, non-critical, under the corrected OID', async () => {
-    const d = await describeCertificate(read('agent-a.crt'));
-    const notice = d.extensions.find((e) => e.oid === DEMO_NOTICE_OID);
-    expect(notice.critical).toBe(false);
-    expect(notice.summary).toContain('demonstration only');
-  });
-  it('flags a critical extension it cannot honour', async () => {
-    const d = await describeCertificate(read('critical-demo-ext.crt'));
-    expect(d.extensions.find((e) => e.oid === DEMO_NOTICE_OID).critical).toBe(true);
+  it('flags a critical extension it cannot honour (a -03 Agent Template)', async () => {
+    const d = await describeCertificate(read('draft03-agent.crt'));
+    expect(d.extensions.find((e) => e.oid === '2.25.318754453516410815925104555075461256891').critical).toBe(true);
+    expect(d.agent_template).toBeNull();
   });
 });
 
@@ -190,7 +185,7 @@ describe('VALIDATION_STEPS documents the real sequence', () => {
 
 describe('OID normalisation — large arcs', () => {
   it('decodes a 2.25 UUID arc as base-128, not as a big-endian integer', () => {
-    expect(normalizeOid('2.25.{035f4d6f7a7d027223711b224f113d10242d3b}')).toBe(TEMPLATE_EXT_OID);
+    expect(normalizeOid('2.25.{035f4d6f7a7d027223711b224f113d10242d3b}')).toBe('2.25.318754453516410815925104555075461256891');
   });
   it('leaves ordinary OIDs untouched', () => expect(normalizeOid('2.5.29.19')).toBe('2.5.29.19'));
   it('reports the profile OIDs identically for OpenSSL-built and browser-minted certs', async () => {
@@ -200,8 +195,9 @@ describe('OID normalisation — large arcs', () => {
     const theirs = (await describeCertificate(read('agent-a.crt'))).extensions.map((e) => e.oid);
     expect(mine).toContain(TEMPLATE_EXT_OID);
     expect(theirs).toContain(TEMPLATE_EXT_OID);
-    expect(mine).toContain(DEMO_NOTICE_OID);
-    expect(theirs).toContain(DEMO_NOTICE_OID);
+    expect(mine).toContain(TEMPLATE_EXT_OID);
+    expect(mine).not.toContain('2.25.28836631322710226650474936410307455437');
+    expect(theirs).not.toContain('2.25.28836631322710226650474936410307455437');
   });
 });
 

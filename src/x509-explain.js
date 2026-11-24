@@ -192,8 +192,7 @@ function describeExtension(ext) {
           summary: v ? `points at issuer key ${v.slice(0, 16)}…` : 'issuer key identifier' };
       }
       default: {
-        // Unknown OIDs still get shown — including the demo notice, whose whole
-        // job is to be readable in any certificate viewer.
+        // Unknown OIDs still get shown, decoded as text where they hold text.
         const raw = new Uint8Array(ext.extnValue.valueBlock.valueHexView);
         let text = null;
         try {

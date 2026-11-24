@@ -51,8 +51,8 @@ except ImportError as e:  # pragma: no cover
     sys.exit(f"python-cryptography is required for the round-trip oracle: {e}")
 
 EXPORT = Path(__file__).parent.parent / "dist" / "roundtrip-export.json"
-TEMPLATE_OID = x509.ObjectIdentifier("2.25.318754453516410815925104555075461256891")
-SPAWN_OID = x509.ObjectIdentifier("2.25.316124730704531463413455892107752909312")
+TEMPLATE_OID = x509.ObjectIdentifier("1.3.6.1.4.1.67648.1")
+SPAWN_OID = x509.ObjectIdentifier("1.3.6.1.4.1.67648.2")
 TEMPLATE_FIELDS = ["subject", "owner", "org_id", "permitted_operations", "allowed_scopes",
                    "can_spawn", "max_children", "policy_ref", "ttl_seconds"]
 SPAWN_FIELDS = ["parent_agent_id", "spawned_at", "spawn_nonce"]

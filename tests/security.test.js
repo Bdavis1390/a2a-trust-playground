@@ -79,8 +79,12 @@ const ATTACKS = [
   { name: "child's certificate used for the parent", expect: 'ERR_SUBJECT_MISMATCH',
     mutate: (d) => { parentOf(d).cert_pem = childOf(d).cert_pem; } },
   { name: 'certificate body corrupted', expect: 'ERR_CHAIN_INVALID',
-    mutate: (d) => { const c = childOf(d); const L = c.cert_pem.split('\n'); const m = Math.floor(L.length / 2);
-      L[m] = (L[m].startsWith('A') ? 'B' : 'A') + L[m].slice(1); c.cert_pem = L.join('\n'); } },
+    // One bit inside the signed template JSON: the DER still parses, so only
+    // the signature can catch it. (Flipping a PEM line at a fixed position can
+    // land on a length byte instead, which is a parse failure, not this attack.)
+    mutate: (d) => { const c = childOf(d); const der = Buffer.from(c.cert_pem.replace(/-----[^-]+-----|\s/g, ''), 'base64');
+      der[der.indexOf('"subject"') + 1] ^= 0x01;
+      c.cert_pem = `-----BEGIN CERTIFICATE-----\n${der.toString('base64').match(/.{1,64}/g).join('\n')}\n-----END CERTIFICATE-----\n`; } },
   { name: 'an authority certificate presented as the child', expect: 'ERR_AGENT_ID_FORMAT',
     mutate: (d) => { childOf(d).cert_pem = d.authorities.owner.cert_pem; childOf(d).metadata.agent_id = 'owner-authority'; } },
 

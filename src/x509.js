@@ -42,10 +42,17 @@ import { bytesToHex } from './encoding.js';
 /** OID 2.5.4.3 — commonName. */
 const OID_CN = '2.5.4.3';
 
+/**
+ * §17.1 — the object identifiers, under Private Enterprise Number 67648 with
+ * every arc within 64 bits. -03's 2.25 OIDs are not recognized, so a -03
+ * certificate is refused for its unknown critical extension.
+ */
 /** §8.2 — the Agent Template extension. */
-export const TEMPLATE_EXT_OID = '2.25.318754453516410815925104555075461256891';
+export const TEMPLATE_EXT_OID = '1.3.6.1.4.1.67648.1';
 /** §10.5 — the Agent Spawn extension. */
-export const SPAWN_EXT_OID = '2.25.316124730704531463413455892107752909312';
+export const SPAWN_EXT_OID = '1.3.6.1.4.1.67648.2';
+/** §9.3 — the WebAuthn Owner key purpose (extended key usage). */
+export const WEBAUTHN_OWNER_KP_OID = '1.3.6.1.4.1.67648.3';
 
 /**
  * §8.2 — the limits a relying party imposes on extnValue BEFORE parsing it:
@@ -92,10 +99,10 @@ export const OID = Object.freeze({
 });
 
 /**
- * PKI.js renders an OID arc it cannot hold in a JS number as `2.25.{hex…}`.
- * Both extension OIDs live under the 2.25 UUID arc and are 128 bits, so every
- * comparison against them goes through this. The hex is the arc's raw BER
- * bytes, base-128 with a continuation bit — not a big-endian integer.
+ * PKI.js renders an OID arc it cannot hold in a JS number as `2.25.{hex…}`, as
+ * in a -03 certificate's 128-bit extension OIDs. Every comparison goes through
+ * this, so such an OID is reported by its real value. The hex is the arc's raw
+ * BER bytes, base-128 with a continuation bit — not a big-endian integer.
  */
 export function normalizeOid(oid) {
   return String(oid).replace(/\{([0-9a-fA-F]+)\}/g, (_, h) => {
@@ -123,8 +130,8 @@ export function parseCertificate(pem) {
     // the page. The code and the field name are all the visitor needs.
     throw new DenyError('ERR_MALFORMED_PEM', 'certificate is not valid DER');
   }
-  // PKI.js renders the two 2.25-arc extension OIDs as `2.25.{hex}`. Normalised
-  // once here, so every later lookup is a string comparison.
+  // PKI.js renders a 2.25-arc OID as `2.25.{hex}`. Normalised once here, so
+  // every later lookup is a string comparison.
   for (const ext of cert.extensions ?? []) ext.extnID = normalizeOid(ext.extnID);
   return cert;
 }

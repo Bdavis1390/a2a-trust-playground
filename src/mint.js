@@ -39,9 +39,7 @@
  * permitting only `C=US, O=PhalanxAI A2A Playground, OU=DEMO ONLY - NOT FOR
  * PRODUCTION`. RFC 5280 §4.2.1.10 makes that a prefix test over the subject's
  * RDN sequence, so this CA is structurally incapable of issuing a certificate
- * whose DN does not say DEMO ONLY. The demo notice is also present as a
- * NON-critical extension, so it shows up in any certificate viewer. It is
- * documentation; the constraint is enforcement.
+ * whose DN does not say DEMO ONLY.
  */
 
 import * as asn1js from 'asn1js';
@@ -69,19 +67,6 @@ import { bytesToBase64 } from './encoding.js';
 
 /** §19.2 — re-exported so the page and the tests read the window from the issuer. */
 export { FRESHNESS_WINDOW_MS };
-
-/**
- * The demo-notice OID, under the joint-iso-itu-t UUID arc (2.25). The arc is
- * self-assigning from a UUID: 2.25.<decimal of the UUID>. This one is the
- * decimal form of UUIDv4 15b1bbb1-6b8d-451b-80e9-636fbe6e69cd. That gives it a
- * negligible collision probability with any other 2.25 OID — the same
- * guarantee as the UUID itself, and no more. The previous value decoded to the
- * RFC 4122 example UUID, which is the one value under that arc guaranteed to be
- * used by everyone.
- */
-export const DEMO_NOTICE_OID = '2.25.28836631322710226650474936410307455437';
-export const DEMO_NOTICE =
-  'PhalanxAI A2A Playground - demonstration only, not valid for any production use';
 
 /** The DN prefix every generated certificate shares. The name constraint pins it. */
 export const DN_PREFIX = Object.freeze([
@@ -154,14 +139,6 @@ function keyUsageExtension(bits) {
     extnID: OID.keyUsage,
     critical: true,
     extnValue: new asn1js.BitString({ valueHex: buffer }).toBER(false),
-  });
-}
-
-function demoNoticeExtension() {
-  return new Extension({
-    extnID: DEMO_NOTICE_OID,
-    critical: false,   // documentation, not enforcement — see the module header
-    extnValue: new asn1js.Utf8String({ value: DEMO_NOTICE }).toBER(false),
   });
 }
 
@@ -299,7 +276,6 @@ export async function issueCertificate({
     keyUsageExtension(keyUsageBits ?? (isCa
       ? [KEY_USAGE.keyCertSign, KEY_USAGE.cRLSign]
       : [KEY_USAGE.digitalSignature])),
-    demoNoticeExtension(),
   ];
 
   if (isCa) {

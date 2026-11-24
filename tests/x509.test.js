@@ -13,9 +13,10 @@ import { Certificate, Extension } from 'pkijs';
 import {
   parseCertificate, subjectCN, issuerCN, isSelfSigned, publicKeyInfo, validateCertificate, validateAnchor,
   parseTemplateExtension, parseSpawnExtension, assertValidityWithinTtl, assertSerialEntropy, assertSerialEncoding,
-  normalizeOid, spkiHex, TEMPLATE_EXT_OID, SPAWN_EXT_OID, MIN_RSA_BITS,
+  normalizeOid, spkiHex, TEMPLATE_EXT_OID, SPAWN_EXT_OID, WEBAUTHN_OWNER_KP_OID, MIN_RSA_BITS,
 } from '../src/x509.js';
-import { issueCertificate, generateKeyPair, toPem, DEMO_NOTICE_OID } from '../src/mint.js';
+import { issueCertificate, generateKeyPair, toPem, mintChain, newAgentId } from '../src/mint.js';
+import { templateFor } from '../src/defaults.js';
 import { privateKeyFromPem } from '../src/crypto-sign.js';
 import { DenyError } from '../src/errors.js';
 import {
@@ -46,7 +47,39 @@ const refuses = async (code, promise) => {
   expect(caught.code).toBe(code);
   return caught;
 };
+/** -03's Agent Template OID, under the 128-bit UUID arc -04 left (§17.1). */
+const DRAFT03_TEMPLATE_OID = '2.25.318754453516410815925104555075461256891';
 const validate = (f, id = A, role = 'agent') => validateCertificate({ certPem: read(f), caPem: ca, agentId: id, role });
+
+describe('§17.1 — the extension OIDs sit under Private Enterprise Number 67648', () => {
+  const arcsWithin64Bits = (oid) => oid.split('.').every((arc) => BigInt(arc) < 2n ** 64n);
+  it('names the -04 OIDs', () => {
+    expect(TEMPLATE_EXT_OID).toBe('1.3.6.1.4.1.67648.1');
+    expect(SPAWN_EXT_OID).toBe('1.3.6.1.4.1.67648.2');
+    expect(WEBAUTHN_OWNER_KP_OID).toBe('1.3.6.1.4.1.67648.3');
+  });
+  it('keeps every arc within 64 bits, in every extension of every certificate the page mints', async () => {
+    for (const oid of [TEMPLATE_EXT_OID, SPAWN_EXT_OID, WEBAUTHN_OWNER_KP_OID]) expect(arcsWithin64Bits(oid), oid).toBe(true);
+    const parent = newAgentId(); const child = newAgentId();
+    const minted = await mintChain({
+      parent: templateFor({ subject: parent, scopes: ['a:b'], permittedOperations: ['spawn'], canSpawn: [child], maxChildren: 1 }),
+      child: templateFor({ subject: child, scopes: ['a:b'] }),
+    });
+    const pems = [minted.ca.cert_pem, minted.authorities.owner.cert_pem, minted.authorities.pa.cert_pem, ...minted.agents.map((a) => a.cert_pem)];
+    expect(minted.agents).toHaveLength(2);
+    for (const pem of pems) {
+      for (const ext of parseCertificate(pem).extensions) expect(arcsWithin64Bits(ext.extnID), ext.extnID).toBe(true);
+    }
+  });
+  it('reads the Agent Template from a certificate built under the -04 OID', async () => {
+    expect(parseCertificate(read('agent-a.crt')).extensions.some((e) => e.extnID === TEMPLATE_EXT_OID && e.critical)).toBe(true);
+    expect((await validate('agent-a.crt')).template.subject).toBe(A);
+  });
+  it('refuses a -03 certificate: its 2.25 Agent Template extension is an unknown critical extension', async () => {
+    const e = await refuses('ERR_UNKNOWN_CRITICAL_EXT', validate('draft03-agent.crt'));
+    expect(e.detail).toContain(DRAFT03_TEMPLATE_OID);
+  });
+});
 
 describe('parsing and field extraction', () => {
   it('reads the UUID subject CN', () => expect(subjectCN(parseCertificate(read('agent-a.crt')))).toBe(A));
@@ -64,8 +97,8 @@ describe('parsing and field extraction', () => {
   });
   it('refuses a malformed PEM rather than best-effort parsing', () =>
     refuses('ERR_MALFORMED_PEM', Promise.resolve().then(() => parseCertificate('-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n'))));
-  it('normalizes the 2.25 arc PKI.js renders as {hex}', () => {
-    const ext = parseCertificate(read('agent-a.crt')).extensions.find((e) => normalizeOid(e.extnID) === TEMPLATE_EXT_OID);
+  it('normalizes the 2.25 arc PKI.js renders as {hex} (a -03 certificate)', () => {
+    const ext = parseCertificate(read('draft03-agent.crt')).extensions.find((e) => normalizeOid(e.extnID) === DRAFT03_TEMPLATE_OID);
     expect(ext).toBeTruthy();
     expect(normalizeOid('2.5.29.19')).toBe('2.5.29.19');
   });
@@ -134,7 +167,7 @@ describe('full §7 validation — every refusal, each with its own code', () => 
     ['expired.crt', 'ERR_CERT_EXPIRED', 'outside its window'],
     ['rsa2048-agent.crt', 'ERR_KEY_TOO_SMALL', '§7.1 — RSA-2048 is 112-bit, the floor is 128'],
     ['repurposed.crt', 'ERR_NAME_CONSTRAINT', 'a UUID subject under O=Real Bank — outside the permitted subtree'],
-    ['critical-demo-ext.crt', 'ERR_UNKNOWN_CRITICAL_EXT', 'RFC 5280 §4.2'],
+    ['draft03-agent.crt', 'ERR_UNKNOWN_CRITICAL_EXT', 'RFC 5280 §4.2 — a -03 certificate: its 2.25 Agent Template OID is unknown under -04'],
     ['ca-true-leaf.crt', 'ERR_BASIC_CONSTRAINTS', 'a leaf asserting CA:TRUE'],
     ['no-bc-leaf.crt', 'ERR_BASIC_CONSTRAINTS', 'no basicConstraints at all'],
     ['sha1-leaf.crt', 'ERR_WEAK_SIGNATURE', 'ecdsa-with-SHA1'],
@@ -176,8 +209,6 @@ describe('the Agent Template extension (§8.2)', () => {
   it('refuses a certificate carrying TWO Agent Template extensions rather than choosing', async () => {
     const cert = parseCertificate(read('agent-a.crt'));
     const ext = cert.extensions.find((e) => normalizeOid(e.extnID) === TEMPLATE_EXT_OID);
-    // PKI.js parsed the arc into its {hex} display form, which asn1js cannot
-    // re-encode; both copies get the decimal OID before the certificate is re-signed.
     ext.extnID = TEMPLATE_EXT_OID;
     cert.extensions.push(new Extension({ extnID: TEMPLATE_EXT_OID, critical: true, extnValue: ext.extnValue.valueBlock.valueHexView.slice().buffer }));
     await cert.sign(await privateKeyFromPem(read('ca-root.key')), 'SHA-256');
@@ -258,11 +289,6 @@ describe('demo-only profile — inert by construction', () => {
       const dn = parseCertificate(read(f)).subject.typesAndValues.map((tv) => String(tv.value.valueBlock.value));
       expect(dn).toContain('DEMO ONLY - NOT FOR PRODUCTION');
     }
-  });
-  it('carries the demo notice as a NON-critical extension under the corrected OID', () => {
-    const ext = parseCertificate(read('agent-a.crt')).extensions.find((e) => normalizeOid(e.extnID) === DEMO_NOTICE_OID);
-    expect(ext).toBeTruthy();
-    expect(ext.critical).toBe(false);
   });
   it('constrains the CA with a CRITICAL nameConstraints extension', () => {
     const nc = parseCertificate(ca).extensions.find((e) => e.extnID === '2.5.29.30');

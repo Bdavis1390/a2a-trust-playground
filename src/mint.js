@@ -717,6 +717,20 @@ export class Registry {
   }
 
   /**
+   * §8.1 — "A template whose CanSpawn is non-empty while its
+   * PermittedOperations omits spawn describes an agent permitted to spawn
+   * specific children and not permitted to spawn; the conformance gate of
+   * Section 9.1 SHOULD refuse it". Applied where a template is signed and
+   * issued; a spawn from such a parent is refused by Check 1 (§10.1).
+   */
+  static assertSpawnConsistent(body) {
+    if (body.can_spawn.length > 0 && !body.permitted_operations.includes('spawn')) {
+      throw new DenyError('ERR_TEMPLATE_NONCONFORMING',
+        'CanSpawn names children but PermittedOperations omits spawn (§8.1)');
+    }
+  }
+
+  /**
    * §9.2 — dual attestation. Gate first (a signature over an incomplete body
    * is a valid signature over an incomplete body), then both signatures over
    * the JCS form of the template, by the Owner and the Policy Authority.
@@ -727,6 +741,7 @@ export class Registry {
     // A snapshot, not the caller's object: what was signed must not move
     // when the caller later edits their copy.
     const body = { ...Registry.conformanceGate(template) };
+    Registry.assertSpawnConsistent(body);
     await this.assertNotDeletedReuse({ subject: body.subject });
     if (body.owner !== this.authorities.owner.common_name) {
       throw new DenyError('ERR_OWNER_CERT_MISMATCH',
@@ -764,6 +779,7 @@ export class Registry {
     // afterwards; trusting the signature without re-checking would issue a
     // certificate missing a member the relying party requires.
     const body = Registry.conformanceGate(attested.body);
+    Registry.assertSpawnConsistent(body);
     if (!attested.owner_sig || !attested.pa_sig) {
       throw new DenyError('ERR_TEMPLATE_SIGNATURE',
         `template carries ${attested.owner_sig ? 'no Policy Authority' : 'no Owner'} signature`);

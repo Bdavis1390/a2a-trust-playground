@@ -96,3 +96,18 @@ describe('§15.1, §14.1 — a revoked spawning agent cannot spawn', () => {
       .rejects.toMatchObject({ code: 'ERR_AGENT_REVOKED' });
   });
 });
+
+describe('§8.1 — the conformance gate refuses a template permitted to spawn specific children and not to spawn', () => {
+  it('CanSpawn names a child while PermittedOperations omits spawn: the gate SHOULD refuse it, and does', async () => {
+    const registry = await Registry.create();
+    const t = templateFor({ subject: newAgentId(), scopes: ['read:events'], canSpawn: [newAgentId()], maxChildren: 1, permittedOperations: ['read'] });
+    const e = await registry.attest(t).catch((x) => x);
+    expect(e).toMatchObject({ code: 'ERR_TEMPLATE_NONCONFORMING' });
+    expect(e.detail).toMatch(/PermittedOperations/);
+  });
+  it('an empty CanSpawn without spawn, and a CanSpawn with spawn, both pass the gate', async () => {
+    const registry = await Registry.create();
+    await registry.attest(templateFor({ subject: newAgentId(), scopes: ['read:events'], permittedOperations: ['read'] }));
+    await registry.attest(templateFor({ subject: newAgentId(), scopes: ['read:events'], canSpawn: [newAgentId()], maxChildren: 1, permittedOperations: ['spawn'] }));
+  });
+});

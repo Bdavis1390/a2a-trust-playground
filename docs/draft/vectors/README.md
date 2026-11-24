@@ -41,6 +41,10 @@ day `generated_at` falls on.
 **Paste into the playground:** copy just a `document` object into the editor
 and press Validate. The other members are vector metadata, not part of the
 document schema (§3), and are refused as unknown fields if pasted with it.
+The page's editor validates with every row of Table 2 supported, so a vector
+whose `relying_party` turns a row off reaches its `expected` verdict only in a
+validator configured that way; pasted into the page, it reads as it would under
+the earlier rules.
 
 | file | vectors |
 |---|---|

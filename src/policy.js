@@ -273,7 +273,34 @@ export async function validatePolicyUpdate({
   if (!ownerSig) throw new DenyError('ERR_OWNER_SIG_MISSING', 'the envelope carries no owner_sig');
   if (!paSig) throw new DenyError('ERR_PA_SIG_MISSING', 'the envelope carries no pa_sig');
 
-  // ── Stage 5, then stage 6 — structure before cryptography.
+  // ── §3 — "A relying party MUST refuse an object carrying a nested object,
+  //    an array of anything other than strings, a null, a boolean, or a
+  //    non-integer number, before any further processing." Part of parsing.
+  assertFlatObject(body, 'policy');
+
+  // ── §3.1 — two roles satisfied by one key is one role. Compared as keys,
+  //    because PSS and ECDSA are randomized and equal signature octets would
+  //    never be observed even from a single key. Read from the certificates,
+  //    not from body.
+  const ownerCert = parseCertificate(ownerCertPem);
+  if (spkiHex(ownerCert) === spkiHex(parseCertificate(paCertPem))) {
+    throw new DenyError('ERR_SINGLE_SIGNATURE', 'Owner and Policy Authority present the same public key');
+  }
+
+  // ── Stage 4 — both signatures over the JCS form of body (§3.1, §11.6),
+  //    verified before any member of body is acted on (§3.1, §19.10): input
+  //    nobody signed is discarded before it is interpreted.
+  const ownerKey = await publicKeyFromCertificate(ownerCertPem);
+  if (!(await verifyBody(body, ownerSig, ownerKey))) {
+    throw new DenyError('ERR_OWNER_SIG_INVALID', 'owner signature does not verify over the policy body');
+  }
+  const paKey = await publicKeyFromCertificate(paCertPem);
+  if (!(await verifyBody(body, paSig, paKey))) {
+    throw new DenyError('ERR_PA_SIG_INVALID', 'Policy Authority signature does not verify over the policy body');
+  }
+  onStage(4, 'Owner and Policy Authority signatures both verify over the same body');
+
+  // ── Stage 5, then stage 6 — the signed body's structure.
   assertFieldGuard(body);
   onStage(5, 'policy carries only §11.4 fields — nothing immutable, nothing outside the table');
   assertRequiredFields(body);
@@ -288,28 +315,10 @@ export async function validatePolicyUpdate({
   assertOwnership(body, template);
 
   // ── §9.2 — the Owner certificate's subject binds the owner string to a key.
-  const ownerCert = parseCertificate(ownerCertPem);
   if (subjectCN(ownerCert) !== template.owner) {
     throw new DenyError('ERR_OWNER_CERT_MISMATCH',
       `the Owner certificate names "${subjectCN(ownerCert)}", the template owner is "${template.owner}"`);
   }
-  // ── §3.1 — two roles satisfied by one key is one role. Compared as keys,
-  //    because PSS and ECDSA are randomized and equal signature octets would
-  //    never be observed even from a single key.
-  if (spkiHex(ownerCert) === spkiHex(parseCertificate(paCertPem))) {
-    throw new DenyError('ERR_SINGLE_SIGNATURE', 'Owner and Policy Authority present the same public key');
-  }
-
-  // ── Stage 4 — both signatures over the JCS form of body (§3.1, §11.6).
-  const ownerKey = await publicKeyFromCertificate(ownerCertPem);
-  if (!(await verifyBody(body, ownerSig, ownerKey))) {
-    throw new DenyError('ERR_OWNER_SIG_INVALID', 'owner signature does not verify over the policy body');
-  }
-  const paKey = await publicKeyFromCertificate(paCertPem);
-  if (!(await verifyBody(body, paSig, paKey))) {
-    throw new DenyError('ERR_PA_SIG_INVALID', 'Policy Authority signature does not verify over the policy body');
-  }
-  onStage(4, 'Owner and Policy Authority signatures both verify over the same body');
 
   // ── §11.7 step 5, in order: version currency, hash, then bounds LAST.
   await assertPolicyIntegrity(body, {

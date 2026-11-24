@@ -55,7 +55,7 @@ import {
   MAX_SERIAL_OCTETS, TRUST_DOMAIN, validateCertificate, serialHex,
 } from './x509.js';
 import {
-  validateTimestamp, validateNonce, validateScopeSet, FRESHNESS_WINDOW_MS,
+  validateTimestamp, validateNonce, validateScopeSet, assertFlatObject, FRESHNESS_WINDOW_MS,
 } from './validate-input.js';
 import { validateGrant, validateSignerList, assertSignerNotRevoked } from './bounds.js';
 import {
@@ -666,8 +666,8 @@ export class Registry {
    */
   async adoptEnvelope(envelope) {
     assertEnvelope(envelope, { requireHash: true });
-    assertFieldGuard(envelope.body);
-    assertRequiredFields(envelope.body);
+    assertFlatObject(envelope.body, 'policy');   // §3: before any further processing
+    // §3.1 — both signatures before any member of body is acted on.
     const ownerKey = await publicKeyFromCertificate(this.authorities.owner.cert_pem);
     const paKey = await publicKeyFromCertificate(this.authorities.pa.cert_pem);
     if (!(await verifyBody(envelope.body, envelope.owner_sig, ownerKey))) {
@@ -676,6 +676,8 @@ export class Registry {
     if (!(await verifyBody(envelope.body, envelope.pa_sig, paKey))) {
       throw new DenyError('ERR_PA_SIG_INVALID', 'a policy in force: Policy Authority signature does not verify over the body');
     }
+    assertFieldGuard(envelope.body);
+    assertRequiredFields(envelope.body);
     this.policies.set(envelope.body.subject, envelope.body);
   }
 

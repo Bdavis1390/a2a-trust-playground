@@ -247,7 +247,35 @@ export async function validateGrant({
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
     throw new DenyError('ERR_GRANT_INVALID', 'grant body is missing');
   }
+  // §3 — refused before any further processing: a body that is not flat.
   assertFlatObject(body, 'grant');
+
+  // Signed by the grantor's Owner and Policy Authority (§13.2), whose
+  // certificates the relying party has validated to its anchor (§13.3), over
+  // the JCS form of the body (§3.1), by two distinct keys — verified before any
+  // member of body is acted on (§3.1, §19.10). Only the certificates and the
+  // granted template's own certificate are read until then.
+  if (!grant.owner_sig || !grant.pa_sig) {
+    throw new DenyError('ERR_GRANT_INVALID',
+      `grant carries ${grant.owner_sig ? 'no Policy Authority' : 'no Owner'} signature`);
+  }
+  const ownerCert = parseCertificate(ownerCertPem);
+  if (subjectCN(ownerCert) !== childTemplate.owner) {
+    throw new DenyError('ERR_OWNER_CERT_MISMATCH',
+      'the Owner certificate does not name the owner of the granted template');
+  }
+  if (spkiHex(ownerCert) === spkiHex(parseCertificate(paCertPem))) {
+    throw new DenyError('ERR_SINGLE_SIGNATURE', 'Owner and Policy Authority present the same public key');
+  }
+  const ownerKey = await publicKeyFromCertificate(ownerCertPem);
+  const paKey = await publicKeyFromCertificate(paCertPem);
+  if (!(await verifyBody(body, grant.owner_sig, ownerKey))) {
+    throw new DenyError('ERR_GRANT_INVALID', 'Owner signature does not verify over the grant');
+  }
+  if (!(await verifyBody(body, grant.pa_sig, paKey))) {
+    throw new DenyError('ERR_GRANT_INVALID', 'Policy Authority signature does not verify over the grant');
+  }
+
   const keys = Object.keys(body);
   const missing = GRANT_FIELDS.filter((f) => !keys.includes(f));
   if (missing.length) throw new DenyError('ERR_GRANT_INVALID', `grant omits ${missing.join(', ')}`);
@@ -301,29 +329,6 @@ export async function validateGrant({
       `grant allows [${excess.join(', ')}] beyond the template's AllowedScopes`);
   }
 
-  // Signed by the grantor's Owner and Policy Authority (§13.2), whose
-  // certificates the relying party has validated to its anchor (§13.3), over
-  // the JCS form of the body (§3.1), by two distinct keys.
-  if (!grant.owner_sig || !grant.pa_sig) {
-    throw new DenyError('ERR_GRANT_INVALID',
-      `grant carries ${grant.owner_sig ? 'no Policy Authority' : 'no Owner'} signature`);
-  }
-  const ownerCert = parseCertificate(ownerCertPem);
-  if (subjectCN(ownerCert) !== childTemplate.owner) {
-    throw new DenyError('ERR_OWNER_CERT_MISMATCH',
-      'the Owner certificate does not name the owner of the granted template');
-  }
-  if (spkiHex(ownerCert) === spkiHex(parseCertificate(paCertPem))) {
-    throw new DenyError('ERR_SINGLE_SIGNATURE', 'Owner and Policy Authority present the same public key');
-  }
-  const ownerKey = await publicKeyFromCertificate(ownerCertPem);
-  const paKey = await publicKeyFromCertificate(paCertPem);
-  if (!(await verifyBody(body, grant.owner_sig, ownerKey))) {
-    throw new DenyError('ERR_GRANT_INVALID', 'Owner signature does not verify over the grant');
-  }
-  if (!(await verifyBody(body, grant.pa_sig, paKey))) {
-    throw new DenyError('ERR_GRANT_INVALID', 'Policy Authority signature does not verify over the grant');
-  }
 
   if (spawnsUnderGrant > body.max_spawns) {
     throw new DenyError('ERR_MAX_SPAWNS',

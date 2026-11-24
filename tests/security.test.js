@@ -21,7 +21,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { runPipeline } from '../src/pipeline.js';
 import { parseDocument } from '../src/validate-input.js';
 import { buildDefaultDocument } from '../src/defaults.js';
-import { childOf, parentOf, spawnOf, issueRaw } from '../src/scenarios.js';
+import { childOf, parentOf, spawnOf, issueRaw, resignPolicy } from '../src/scenarios.js';
 import { DenyError } from '../src/errors.js';
 
 let base, now;
@@ -149,10 +149,12 @@ const ATTACKS = [
     mutate: (d) => { childOf(d).requested_scopes = null; } },
   { name: 'duplicate requested scopes', expect: 'ERR_SCHEMA_VIOLATION',
     mutate: (d) => { childOf(d).requested_scopes = ['read:events', 'read:events']; } },
-  { name: 'policy version as a string — refused before any signature is checked', expect: 'ERR_POLICY_VERSION',
+  { name: 'policy version as a string, signed — refused (§11.4)', expect: 'ERR_POLICY_VERSION',
+    mutate: async (d) => { d.policy.body.version = '2'; await resignPolicy(d); } },
+  { name: 'policy version as a string, unsigned — the signatures are checked first (§3.1)', expect: 'ERR_OWNER_SIG_INVALID',
     mutate: (d) => { d.policy.body.version = '2'; } },
-  { name: 'policy version as Infinity (serialises to null)', expect: 'ERR_OBJECT_NOT_FLAT',
-    mutate: (d) => { d.policy.body.version = 1e999; } },
+  { name: 'policy version as Infinity (serialises to null), signed', expect: 'ERR_OBJECT_NOT_FLAT',
+    mutate: async (d) => { d.policy.body.version = JSON.parse(JSON.stringify([1e999]))[0]; await resignPolicy(d); } },
   { name: 'current_policy_version claimed higher than the policy', expect: 'ERR_POLICY_VERSION',
     mutate: (d) => { d.current_policy_version = 99; } },
 
@@ -164,7 +166,7 @@ const ATTACKS = [
 
   // ── Authority substitution ────────────────────────────────────────────────
   { name: 'policy submitted by the wrong owner', expect: 'ERR_OWNER_MISMATCH',
-    mutate: (d) => { d.policy.body.owner = 'attacker@example.com'; } },
+    mutate: async (d) => { d.policy.body.owner = 'attacker@example.com'; await resignPolicy(d); } },
   { name: 'authority certificate off a different CA', expect: 'ERR_AUTHORITY_CHAIN',
     mutate: (d) => { d.authorities.pa.cert_pem = d.chain[0].cert_pem; } },
   { name: 'the Owner certificate swapped for the Policy Authority’s', expect: 'ERR_AUTHORITY_CHAIN',

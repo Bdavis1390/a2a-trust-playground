@@ -1134,10 +1134,12 @@ const SABOTAGE = [
       return 'policy.body.version'; } },
   { phase: 'AUTHORITY', label: 'Alter the stored hash only', section: '11.6', apply: (d) => {
       d.policy.content_hash = '0'.repeat(64); return 'policy.content_hash'; } },
-  { phase: 'AUTHORITY', label: 'Edit can_spawn via policy', section: '11.4', apply: (d) => {
-      d.policy.body.can_spawn = []; return 'policy.body.can_spawn'; } },
-  { phase: 'AUTHORITY', label: 'Submit as the wrong owner', section: '11.2', apply: (d) => {
-      d.policy.body.owner = 'attacker@example.com'; return 'policy.body.owner'; } },
+  { phase: 'AUTHORITY', label: 'Edit can_spawn via policy', section: '11.4', apply: async (d) => {
+      // Signed by both authorities: the signatures verify first (§3.1), and the
+      // field guard still refuses a slow-lane field in the fast lane.
+      d.policy.body.can_spawn = []; await resignPolicy(d); return 'policy.body.can_spawn'; } },
+  { phase: 'AUTHORITY', label: 'Submit as the wrong owner', section: '11.2', apply: async (d) => {
+      d.policy.body.owner = 'attacker@example.com'; await resignPolicy(d); return 'policy.body.owner'; } },
   { phase: 'AUTHORITY', label: 'Owner certificate does not match the template', section: '9.2', apply: async (d) => {
       // The template names an owner the Owner certificate does not: the string
       // in `owner` is bound to nothing.

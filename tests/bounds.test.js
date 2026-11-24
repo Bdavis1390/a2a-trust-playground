@@ -144,11 +144,20 @@ describe('cross-organizational grants (§13.2)', () => {
     expect((await refuses('ERR_GRANT_INVALID', run(d))).detail).toMatch(/grant_id/);
   });
   it('refuses a missing, extra, or mistyped field', async () => {
-    let d = clone(); delete d.grant.body.issued_at; await refuses('ERR_GRANT_INVALID', run(d));
-    d = clone(); d.grant.body.signature = 'x'; await refuses('ERR_GRANT_INVALID', run(d));
-    d = clone(); d.grant.body.max_spawns = '3'; await refuses('ERR_GRANT_INVALID', run(d));
-    d = clone(); d.grant.body.max_spawns = null; await refuses('ERR_OBJECT_NOT_FLAT', run(d));
+    let d = clone(); delete d.grant.body.issued_at; await resign(d);
+    expect((await refuses('ERR_GRANT_INVALID', run(d))).detail).toMatch(/omits issued_at/);
+    d = clone(); d.grant.body.signature = 'x'; await resign(d);
+    expect((await refuses('ERR_GRANT_INVALID', run(d))).detail).toMatch(/signature/);
+    d = clone(); d.grant.body.max_spawns = '3'; await resign(d); await refuses('ERR_GRANT_INVALID', run(d));
     d = clone(); d.grant.body.ttl_seconds = 0; await resign(d); await refuses('ERR_GRANT_INVALID', run(d));
+  });
+  it('refuses a non-flat body before any further processing (§3), signed or not', async () => {
+    const d = clone(); d.grant.body.max_spawns = null;
+    await refuses('ERR_OBJECT_NOT_FLAT', run(d));
+  });
+  it('verifies both grant signatures before acting on any member of body (§3.1): an unsigned edit is a signature failure', async () => {
+    const d = clone(); d.grant.body.max_spawns = 999;
+    expect((await refuses('ERR_GRANT_INVALID', run(d))).detail).toMatch(/signature does not verify/);
   });
   it('refuses a grant addressed to the wrong parties or template', async () => {
     let d = clone(); d.grant.body.grantor = 'someone-else'; await resign(d);

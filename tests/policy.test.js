@@ -51,10 +51,10 @@ describe('the seed', () => {
     const d = clone(); delete d.policy;
     expect((await run(d)).applicable).toBe(false);
   });
-  it('reports the stages in the reference order: 5, 6, then 4', async () => {
+  it('reports the stages in the -04 order: signatures (4) before the body (5, 6)', async () => {
     const seen = [];
     await run(clone(), { onStage: (n) => seen.push(n) });
-    expect(seen).toEqual([5, 6, 4]);
+    expect(seen).toEqual([4, 5, 6]);
   });
 });
 
@@ -133,28 +133,29 @@ describe('§11.4 — the field guard makes the split real', () => {
   for (const field of ['can_spawn', 'max_children', 'allowed_scopes', 'permitted_operations', 'ttl_seconds', 'policy_ref']) {
     it(`refuses a policy touching ${field}`, async () => {
       const d = clone(); d.policy.body[field] = field === 'max_children' || field === 'ttl_seconds' ? 1 : [];
+      await resignPolicy(d);
       await refuses('ERR_IMMUTABLE_FIELD', run(d));
     });
   }
   it('refuses an envelope member inside the body — it would be inside its own preimage (§11.6)', async () => {
-    const d = clone(); d.policy.body.content_hash = 'x';
+    const d = clone(); d.policy.body.content_hash = 'x'; await resignPolicy(d);
     const e = await refuses('ERR_UNKNOWN_POLICY_FIELD', run(d));
     expect(e.detail).toMatch(/preimage/);
   });
   it('refuses unknown fields rather than ignoring them', async () => {
-    const d = clone(); d.policy.body.description = 'x';
+    const d = clone(); d.policy.body.description = 'x'; await resignPolicy(d);
     await refuses('ERR_UNKNOWN_POLICY_FIELD', run(d));
   });
   it('names every offending field, sorted', () => {
     let e; try { assertFieldGuard({ max_children: 1, can_spawn: [] }); } catch (x) { e = x; }
     expect(e.detail).toMatch(/can_spawn, max_children/);
   });
-  it('runs the field guard BEFORE signature verification', async () => {
+  it('verifies both signatures BEFORE acting on any member of body (§3.1): an unsigned edit is a signature failure', async () => {
     const d = clone(); d.policy.body.can_spawn = []; d.policy.pa_sig = 'junk';
-    await refuses('ERR_IMMUTABLE_FIELD', run(d));
+    await refuses('ERR_OWNER_SIG_INVALID', run(d));
   });
   it('refuses a nested value — bodies are flat (§3)', async () => {
-    const d = clone(); d.policy.body.scopes = [{ read: true }];
+    const d = clone(); d.policy.body.scopes = [{ read: true }]; await resignPolicy(d);
     await refuses('ERR_OBJECT_NOT_FLAT', run(d));
   });
 });
@@ -162,16 +163,16 @@ describe('§11.4 — the field guard makes the split real', () => {
 describe('§11.4 — required fields and their types', () => {
   for (const field of ['subject', 'owner', 'org_id', 'scopes', 'version', 'issued_at']) {
     it(`refuses a policy missing ${field}`, async () => {
-      const d = clone(); delete d.policy.body[field];
+      const d = clone(); delete d.policy.body[field]; await resignPolicy(d);
       await refuses('ERR_REQUIRED_FIELD', run(d));
     });
   }
   it('refuses an issued_at with an offset (§3)', async () => {
-    const d = clone(); d.policy.body.issued_at = '2026-09-03T00:00:00+00:00';
+    const d = clone(); d.policy.body.issued_at = '2026-09-03T00:00:00+00:00'; await resignPolicy(d);
     await refuses('ERR_TIMESTAMP_FORMAT', run(d));
   });
   it('refuses a scope outside the §10.3 syntax', async () => {
-    const d = clone(); d.policy.body.scopes = ['Read:Events'];
+    const d = clone(); d.policy.body.scopes = ['Read:Events']; await resignPolicy(d);
     await refuses('ERR_SCOPE_SYNTAX', run(d));
   });
 });
@@ -215,11 +216,13 @@ describe('§11.4 / §11.6 — version, hash, lifetime', () => {
     const d = clone(); d.policy.body.version = 99; d.policy.content_hash = await contentHash(d.policy.body);
     await refuses('ERR_OWNER_SIG_INVALID', run(d));
   });
-  it('refuses a negative, non-integer or string version — before any signature is checked', async () => {
-    const s = clone(); s.policy.body.version = '2';
+  it('refuses a negative, non-integer or string version, even signed', async () => {
+    const s = clone(); s.policy.body.version = '2'; await resignPolicy(s);
     await refuses('ERR_POLICY_VERSION', run(s));
-    const n = clone(); n.policy.body.version = -1;
+    const n = clone(); n.policy.body.version = -1; await resignPolicy(n);
     await refuses('ERR_INTEGER_RANGE', run(n));
+    // §3: a non-integer number is refused before any further processing, so
+    // before the signatures (it could not be canonicalized to sign anyway).
     const d = clone(); d.policy.body.version = 1.5;
     await refuses('ERR_OBJECT_NOT_FLAT', run(d));
   });

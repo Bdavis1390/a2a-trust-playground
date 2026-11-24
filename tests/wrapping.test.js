@@ -64,8 +64,12 @@ describe('pointing a signed thing at the wrong object', () => {
     const r = await attack((d) => { childOf(d).metadata.parent_agent_id = parentOf(d).metadata.agent_id.replace(/^./, (c) => (c === '0' ? '1' : '0')); });
     expect(r.code).toBe('ERR_PARENT_MISMATCH');
   });
-  it('a policy padded with an unsigned field is refused before any signature is checked', async () => {
+  it('a policy padded with an unsigned field is refused: its signatures no longer verify (§3.1)', async () => {
     const r = await attack((d) => { d.policy.body.shadow_scopes = ['admin:all']; });
+    expect(r.code).toBe('ERR_OWNER_SIG_INVALID');
+  });
+  it('a policy padded with a field, then signed, is refused by the field guard', async () => {
+    const r = await attack(async (d) => { d.policy.body.shadow_scopes = ['admin:all']; await resignPolicy(d); });
     expect(r.code).toBe('ERR_UNKNOWN_POLICY_FIELD');
   });
   it('the two authorities cannot be one key wearing two hats', async () => {

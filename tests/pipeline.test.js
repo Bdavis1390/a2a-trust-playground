@@ -361,7 +361,7 @@ describe('policy sabotage (§11)', () => {
     await expectRefusal(d, 'ERR_POLICY_EXCEEDS_TEMPLATE', '8.3', { walk: 'POLICY UPDATE' });
   });
   it('edit can_spawn via policy → ERR_IMMUTABLE_FIELD §11.4', async () => {
-    const d = clone(); d.policy.body.can_spawn = [];
+    const d = clone(); d.policy.body.can_spawn = []; await resignPolicy(d);
     await expectRefusal(d, 'ERR_IMMUTABLE_FIELD', '11.4');
   });
   it('replay an old policy, bump version → a signature breaks (§11.6)', async () => {
@@ -373,7 +373,7 @@ describe('policy sabotage (§11)', () => {
     await expectRefusal(d, 'ERR_CONTENT_HASH', '11.6');
   });
   it('submit as the wrong owner → ERR_OWNER_MISMATCH §11.2', async () => {
-    const d = clone(); d.policy.body.owner = 'attacker@example.com';
+    const d = clone(); d.policy.body.owner = 'attacker@example.com'; await resignPolicy(d);
     await expectRefusal(d, 'ERR_OWNER_MISMATCH', '11.2');
   });
   it('one key, both roles → ERR_SINGLE_SIGNATURE §3.1', async () => {

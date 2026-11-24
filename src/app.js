@@ -927,6 +927,13 @@ const SABOTAGE = [
       const inForce = inForceOf(d, parent.subject)?.body;
       await registry.adoptPolicy({ ...inForce, spawn_targets: [], version: (inForce?.version ?? 1) + 1 }, { template: parent });
       await registry.spawn({ attested: await registry.attest(templateOf(childOf(d))), parent }); } },
+  { phase: 'REGISTRY', label: 'Spawn a template the Registry DISABLED', section: '12.4', registry: true, apply: async (d) => {
+      // DISABLED: "No new spawns. Existing agents run to TTL expiry" (§12.4).
+      // The Registry refuses the spawn (§10.1 Check 2); the child already in
+      // the chain stays valid, so the walk still passes it.
+      const registry = await Registry.fromDocument(d);
+      await registry.disableTemplate(childOf(d).metadata.agent_id);
+      await registry.spawn({ attested: await registry.attest(templateOf(childOf(d))), parent: templateOf(parentOf(d)) }); } },
   { phase: 'REGISTRY', label: 'Exceed MaxChildren at the Registry', section: '10.2', registry: true, apply: async (d) => {
       // The Registry holds the count (§10.2 step 5): the seed parent's
       // MaxChildren is one, so the second spawn is refused by the party that
@@ -1015,8 +1022,6 @@ const SABOTAGE = [
   // ── STANDING ─────────────────────────────────────────────────────────────
   { phase: 'STANDING', label: 'Revoke the parent', section: '14', apply: (d) => {
       d.crl.revoked.push(parentOf(d).metadata.agent_id); return 'crl.revoked'; } },
-  { phase: 'STANDING', label: 'Disable the template at the Registry', section: '12.4', apply: (d) => {
-      d.crl.disabled.push(childOf(d).metadata.agent_id); return 'crl.disabled'; } },
 
   // ── GRANT ────────────────────────────────────────────────────────────────
   { phase: 'GRANT', label: 'Cross-org spawn with no grant', section: '13.1', apply: async (d) => {

@@ -146,11 +146,9 @@ describe('every sabotage yields its documented code and clause', () => {
     const d = clone(); d.crl.revoked.push(parentOf(d).metadata.agent_id);
     await expectRefusal(d, 'ERR_AGENT_REVOKED', '14', { walk: 'PARENT AGENT' });
   });
-  it('disable the template → ERR_AGENT_DISABLED §12.4, catalogued at stage 3 so the stage-2 X.509 PASS survives', async () => {
+  it('an existing agent of a DISABLED template still validates: DISABLED is not a revocation (§12.4)', async () => {
     const d = clone(); d.crl.disabled.push(childOf(d).metadata.agent_id);
-    const r = await expectRefusal(d, 'ERR_AGENT_DISABLED', '12.4', { walk: 'CHILD AGENT' });
-    expect(r.stages.find((s) => s.n === 2)).toMatchObject({ result: 'PASS' });
-    expect(r.stages.find((s) => s.n === 3)).toMatchObject({ result: 'DENY', check: 'revocation' });
+    expect((await run(d)).verdict).toBe('PASS');
   });
   it('expire the certificate → ERR_CERT_EXPIRED §7', async () => {
     const d = clone(); const at = new Date('2020-01-01T00:00:00Z');

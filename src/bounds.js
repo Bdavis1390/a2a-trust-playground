@@ -35,12 +35,16 @@ import { findOwnerSigner } from './webauthn.js';
 import { parseCertificate, subjectCN, spkiHex } from './x509.js';
 
 /**
- * Stage 3 — revocation (§14) and the Registry's DISABLED state (§12.4).
+ * Stage 3 — revocation (§14).
  *
- * `crl.revoked` models the CA's revocation state. `crl.disabled` models the
- * Registry's DISABLED list, which §12.4 says is NOT a CRL entry: it is reported
- * by the Registry in Check 2 of §10.1. The page plays the Registry, so it
- * consults that list here; the refusal says which of the two it was.
+ * `crl.revoked` models the CA's revocation state by identity, and
+ * `crl.certificates` by certificate. `crl.disabled` is the Registry's DISABLED
+ * list, which a relying party does not act on: §12.4, "DISABLED is a Registry
+ * state, not a revocation. It is reported by the Registry in Check 2 of
+ * Section 10.1 and is not carried in a CRL ... an agent issued under a
+ * template that is later DISABLED remains valid until its TTL or its
+ * revocation." The Registry refuses new spawns of it (§10.1 Check 2). The
+ * list is still read, so an unreadable one fails closed.
  */
 export function assertNotRevoked({ agentId, crl, serial = null }) {
   // Fail closed: an unreadable CRL is not an empty CRL.
@@ -62,10 +66,6 @@ export function assertNotRevoked({ agentId, crl, serial = null }) {
       throw new DenyError('ERR_AGENT_REVOKED',
         `certificate serial ${serial} was revoked (${entry.reason}) at ${entry.revoked_at}`);
     }
-  }
-  if (disabled.includes(agentId)) {
-    throw new DenyError('ERR_AGENT_DISABLED',
-      'template is DISABLED at the Registry (§12.4) — not a revocation; no new spawns are accepted from it');
   }
 }
 

@@ -205,8 +205,7 @@ export async function runPipeline({
     // an attacker cannot dodge a CRL entry by editing `metadata.subject`.
     const anchorSubject = subjectCN(caCert);
     const revokedList = Array.isArray(crl.revoked) ? crl.revoked : [];
-    const disabledList = Array.isArray(crl.disabled) ? crl.disabled : [];
-    if (anchorSubject && (revokedList.includes(anchorSubject) || disabledList.includes(anchorSubject))) {
+    if (anchorSubject && revokedList.includes(anchorSubject)) {
       throw new DenyError('ERR_AGENT_REVOKED',
         'the trust anchor is revoked — every certificate beneath it is void (§14)');
     }
@@ -263,7 +262,7 @@ export async function runPipeline({
         `${label}: certificate verifies to the anchor; template${r.spawn ? ' and spawn provenance' : ''} attested by the CA`, label);
 
       assertNotRevoked({ agentId: meta.agent_id, crl, serial: serialHex(r.cert) });
-      record(stages, 3, '14', 'PASS', `${label}: not revoked, not DISABLED at the Registry`, label);
+      record(stages, 3, '14', 'PASS', `${label}: not revoked`, label);
     };
 
     // Roots first, then children, so a child's parent is known when it is reached.

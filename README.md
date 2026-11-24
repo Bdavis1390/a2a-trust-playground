@@ -78,7 +78,7 @@ Underneath, that is nine ordered checks:
 |---|---|---|---|
 | 1 | Agent identifier form (RFC 9562, lowercase, any version) | §7.2 | [validate-input.js](src/validate-input.js) |
 | 2 | X.509 chain, the §7.1 profile, both critical extensions, validity bound to TTL | §7, §7.1, §8.2, §9.4, §10.5, §12.1 | [x509.js](src/x509.js) |
-| 3 | Revocation, and the Registry's DISABLED state | §14, §12.4 | [bounds.js](src/bounds.js) |
+| 3 | Revocation, by identity and by certificate | §14, §12.1 | [bounds.js](src/bounds.js) |
 | 4 | Both signatures over the JCS form of `body`, distinct keys, Owner CN binding | §3.1, §11.3, §9.2 | [policy.js](src/policy.js) |
 | 5 | Policy field guard — the §11.4 field set is complete, envelope members stay outside | §11.4, §11.6 | [policy.js](src/policy.js) |
 | 6 | Required fields, version currency, content hash, lifetime | §11.4, §11.6 | [policy.js](src/policy.js) |

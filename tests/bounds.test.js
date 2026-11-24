@@ -24,11 +24,10 @@ const A = '8f14e45f-ceea-467a-9c0f-7ad0f1b0d5aa', B = '019b3c8e-2f10-7a4b-9c6d-3
 describe('stage 3 — revocation (§14) and DISABLED (§12.4)', () => {
   it('passes a clean agent', () => expect(() => assertNotRevoked({ agentId: A, crl: { revoked: [], disabled: [] } })).not.toThrow());
   it('refuses a revoked agent', () => throwsCode('ERR_AGENT_REVOKED', () => assertNotRevoked({ agentId: A, crl: { revoked: [A], disabled: [] } })));
-  it('refuses a DISABLED template with its own code, and says it is not a revocation', async () => {
-    const e = await throwsCode('ERR_AGENT_DISABLED', () => assertNotRevoked({ agentId: A, crl: { revoked: [], disabled: [A] } }));
-    expect(e.detail).toMatch(/not a revocation/);
-    expect(e.section).toBe('12.4');
-  });
+  it('accepts an existing agent of a DISABLED template: it "remains valid until its TTL or its revocation" (§12.4)', () =>
+    expect(() => assertNotRevoked({ agentId: A, crl: { revoked: [], disabled: [A] } })).not.toThrow());
+  it('still refuses an unreadable DISABLED list', () =>
+    throwsCode('ERR_AGENT_REVOKED', () => assertNotRevoked({ agentId: A, crl: { revoked: [], disabled: 'x' } })));
   it('fails closed on an unreadable or malformed CRL', async () => {
     await throwsCode('ERR_AGENT_REVOKED', () => assertNotRevoked({ agentId: A, crl: null }));
     await throwsCode('ERR_AGENT_REVOKED', () => assertNotRevoked({ agentId: A, crl: 'x' }));

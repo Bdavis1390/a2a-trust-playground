@@ -118,7 +118,6 @@ const EXPECTED = {
   'One identity, two certificates': 'ERR_DUPLICATE_SUBJECT',
   'Duplicate nonce in the chain': 'ERR_NONCE_REUSED',
   'Revoke the parent': 'ERR_AGENT_REVOKED',
-  'Disable the template at the Registry': 'ERR_AGENT_DISABLED',
   'Cross-org spawn with no grant': 'ERR_GRANT_MISSING',
   'Expired grant': 'ERR_GRANT_EXPIRED',
   'Grant exceeds the template': 'ERR_GRANT_EXCEEDS_TEMPLATE',
@@ -169,6 +168,7 @@ const ISSUANCE = {
   'Replay the spawn request': 'ERR_NONCE_REUSED',
   'Policy withdraws the spawn target': 'ERR_SPAWN_NOT_IN_POLICY',
   'Exceed MaxChildren at the Registry': 'ERR_MAX_CHILDREN',
+  'Spawn a template the Registry DISABLED': 'ERR_AGENT_DISABLED',
   'Stale spawn timestamp (61 s)': 'ERR_SPAWN_STALE',
   'Future spawn timestamp (61 s)': 'ERR_SPAWN_STALE',
 };

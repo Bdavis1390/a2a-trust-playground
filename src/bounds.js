@@ -31,6 +31,7 @@ import {
 } from './validate-input.js';
 import { GRANT_FIELDS, ENVELOPE_FIELDS } from './canonical.js';
 import { publicKeyFromCertificate, verifyBody, SIGNATURE_ROWS, assertSignerRowSupported } from './crypto-sign.js';
+import { findOwnerSigner } from './webauthn.js';
 import { parseCertificate, subjectCN, spkiHex } from './x509.js';
 
 /**
@@ -248,6 +249,7 @@ export function assertScopeSubset(requested, allowed, { label = 'requested' } = 
  */
 export async function validateGrant({
   grant, childTemplate, parentTemplate, ownerCertPem, paCertPem, now, spawnsUnderGrant = 1, rows = SIGNATURE_ROWS,
+  otherOwnerCertPems = [],
 }) {
   if (grant === null || typeof grant !== 'object' || Array.isArray(grant)) {
     throw new DenyError('ERR_GRANT_INVALID', 'grant is not an envelope');
@@ -276,19 +278,24 @@ export async function validateGrant({
     throw new DenyError('ERR_GRANT_INVALID',
       `grant carries ${grant.owner_sig ? 'no Policy Authority' : 'no Owner'} signature`);
   }
-  const ownerCert = parseCertificate(ownerCertPem);
-  if (subjectCN(ownerCert) !== childTemplate.owner) {
+  // The Owner certificates naming the granted template's owner (an owner
+  // value may be a role held by several, §9.3), read from certificates only.
+  const ownerCertPems = [ownerCertPem, ...otherOwnerCertPems]
+    .filter((pem) => subjectCN(parseCertificate(pem)) === childTemplate.owner);
+  if (!ownerCertPems.length) {
     throw new DenyError('ERR_OWNER_CERT_MISMATCH',
       'the Owner certificate does not name the owner of the granted template');
   }
-  if (spkiHex(ownerCert) === spkiHex(parseCertificate(paCertPem))) {
-    throw new DenyError('ERR_SINGLE_SIGNATURE', 'Owner and Policy Authority present the same public key');
+  const paSpki = spkiHex(parseCertificate(paCertPem));
+  for (const pem of ownerCertPems) {
+    if (spkiHex(parseCertificate(pem)) === paSpki) {
+      throw new DenyError('ERR_SINGLE_SIGNATURE', 'Owner and Policy Authority present the same public key');
+    }
+    assertSignerRowSupported(await publicKeyFromCertificate(pem), rows, 'Owner');
   }
-  const ownerKey = await publicKeyFromCertificate(ownerCertPem);
   const paKey = await publicKeyFromCertificate(paCertPem);
-  assertSignerRowSupported(ownerKey, rows, 'Owner');
   assertSignerRowSupported(paKey, rows, 'Policy Authority');
-  if (!(await verifyBody(body, grant.owner_sig, ownerKey))) {
+  if (!(await findOwnerSigner({ body, ownerSig: grant.owner_sig, ownerCertPems }))) {
     throw new DenyError('ERR_GRANT_INVALID', 'Owner signature does not verify over the grant');
   }
   if (!(await verifyBody(body, grant.pa_sig, paKey))) {

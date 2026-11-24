@@ -86,6 +86,7 @@ const SPECS = [
   ['ERR_PA_SIG_INVALID',       '11.3', 4, 'Policy Authority signature does not verify over the body'],
   ['ERR_SINGLE_SIGNATURE',     '3.1',  4, 'one key cannot satisfy both roles'],
   ['ERR_OWNER_CERT_MISMATCH',  '9.2',  4, 'the Owner certificate does not name the template owner'],
+  ['ERR_WEBAUTHN_SIG',         '9.3',  4, 'the Owner signature is not in the form its certificate requires, or fails a check of §9.3'],
   ['ERR_SIGNER_REVOKED',       '9.4',  4, 'an Owner or Policy Authority certificate is revoked as of the time it is validated at'],
   ['ERR_IMMUTABLE_FIELD',      '11.4', 5, 'policy carries a field that only re-certification may change'],
   ['ERR_UNKNOWN_POLICY_FIELD', '11.4', 5, 'policy carries a field outside the complete set'],

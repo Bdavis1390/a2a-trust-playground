@@ -304,6 +304,9 @@ export async function runPipeline({
 
     // ── Authorities: validated to the anchor before any signature is trusted (§9.2)
     const authorities = document.authorities ?? {};
+    /** §9.3 — other holders of the Owner role, where the owner value names one. */
+    const otherOwnerCertPems = Array.isArray(authorities.other_owners)
+      ? authorities.other_owners.map((o) => o?.cert_pem).filter((p) => typeof p === 'string') : [];
     const policiesInForce = document.policies ?? [];
     if (!Array.isArray(policiesInForce)) {
       throw new DenyError('ERR_SCHEMA_VIOLATION', 'policies must be an array of §3.1 envelopes');
@@ -322,7 +325,12 @@ export async function runPipeline({
           throw new DenyError('ERR_AUTHORITY_CHAIN',
             'a signed envelope requires both the Owner and Policy Authority certificates');
         }
-        for (const [role, node] of [['Owner', authorities.owner], ['Policy Authority', authorities.pa]]) {
+        const otherOwners = authorities.other_owners ?? [];
+        if (!Array.isArray(otherOwners) || otherOwners.some((o) => !o || typeof o.cert_pem !== 'string' || typeof o.common_name !== 'string')) {
+          throw new DenyError('ERR_AUTHORITY_CHAIN', 'other_owners is a list of {common_name, cert_pem}');
+        }
+        for (const [role, node] of [['Owner', authorities.owner], ['Policy Authority', authorities.pa],
+          ...otherOwners.map((o) => ['Owner', o])]) {
           try {
             await validateCertificate({
               certPem: node.cert_pem, caCert, agentId: node.common_name, now, role: 'authority',
@@ -364,7 +372,7 @@ export async function runPipeline({
           const underGrant = crossOrg.filter((n) => byId.get(n.metadata.agent_id).template.org_id === c.template.org_id).length;
           const body = await validateGrant({
             grant: document.grant, childTemplate: c.template, parentTemplate: p.template,
-            ownerCertPem: authorities.owner.cert_pem, paCertPem: authorities.pa.cert_pem,
+            ownerCertPem: authorities.owner.cert_pem, paCertPem: authorities.pa.cert_pem, otherOwnerCertPems,
             now, spawnsUnderGrant: underGrant, rows,
           });
           // §10.5 — a cross-organizational spawn records the grant it was
@@ -398,7 +406,7 @@ export async function runPipeline({
         const p = c.spawn ? byId.get(c.spawn.parent_agent_id) : c;
         await validateGrant({
           grant: document.grant, childTemplate: c.template, parentTemplate: p.template,
-          ownerCertPem: authorities.owner.cert_pem, paCertPem: authorities.pa.cert_pem,
+          ownerCertPem: authorities.owner.cert_pem, paCertPem: authorities.pa.cert_pem, otherOwnerCertPems,
           now, spawnsUnderGrant: 0, rows,
         });
         step('CROSS-ORG GRANT', 'PASS', 'grant verifies; no spawn in this chain crosses an organization, so it is unused');
@@ -418,7 +426,7 @@ export async function runPipeline({
         result = await validatePolicyUpdate({
           document, templates, now,
           ownerCertPem: authorities.owner.cert_pem,
-          paCertPem: authorities.pa.cert_pem,
+          paCertPem: authorities.pa.cert_pem, otherOwnerCertPems,
           onStage: (n, detail) => completed.push([n, detail]), rows,
         });
       } catch (e) {
@@ -450,7 +458,7 @@ export async function runPipeline({
     for (const envelope of policiesInForce) {
       const r = await validatePolicyUpdate({
         document: { policy: envelope }, templates, now,
-        ownerCertPem: authorities.owner.cert_pem, paCertPem: authorities.pa.cert_pem, rows,
+        ownerCertPem: authorities.owner.cert_pem, paCertPem: authorities.pa.cert_pem, otherOwnerCertPems, rows,
       });
       if (inForce.has(r.subject)) {
         throw new DenyError('ERR_SCHEMA_VIOLATION', `two policies in force for ${r.subject.slice(0, 8)}… — a subject has one`);

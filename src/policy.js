@@ -39,6 +39,7 @@ import {
   ENVELOPE_FIELDS, POLICY_FIELDS, REQUIRED_POLICY_FIELDS, TEMPLATE_FIELDS, TEMPLATE_OPTIONAL_FIELDS,
 } from './canonical.js';
 import { validateHoursPair } from './hours.js';
+import { findOwnerSigner, certificateSha256 } from './webauthn.js';
 import {
   verifyBody, publicKeyFromCertificate, contentHash, SIGNATURE_ROWS, assertSignerRowSupported,
 } from './crypto-sign.js';
@@ -257,6 +258,7 @@ export async function assertPolicyIntegrity(body, {
  */
 export async function validatePolicyUpdate({
   document, templates, ownerCertPem, paCertPem, now = new Date(), onStage = () => {}, rows = SIGNATURE_ROWS,
+  otherOwnerCertPems = [],
 }) {
   if (!isPolicyUpdate(document)) {
     return { applicable: false, detail: 'not a policy update', subject: null };
@@ -284,25 +286,34 @@ export async function validatePolicyUpdate({
   //    because PSS and ECDSA are randomized and equal signature octets would
   //    never be observed even from a single key. Read from the certificates,
   //    not from body.
-  const ownerCert = parseCertificate(ownerCertPem);
-  if (spkiHex(ownerCert) === spkiHex(parseCertificate(paCertPem))) {
-    throw new DenyError('ERR_SINGLE_SIGNATURE', 'Owner and Policy Authority present the same public key');
+  //    The Owner certificates held: an owner value may name a role held by
+  //    several (§9.3), so every one is a candidate signer.
+  const ownerCertPems = [ownerCertPem, ...otherOwnerCertPems];
+  const paSpki = spkiHex(parseCertificate(paCertPem));
+  for (const pem of ownerCertPems) {
+    if (spkiHex(parseCertificate(pem)) === paSpki) {
+      throw new DenyError('ERR_SINGLE_SIGNATURE', 'Owner and Policy Authority present the same public key');
+    }
+    assertSignerRowSupported(await publicKeyFromCertificate(pem), rows, 'Owner');
   }
 
   // ── Stage 4 — both signatures over the JCS form of body (§3.1, §11.6),
   //    verified before any member of body is acted on (§3.1, §19.10): input
-  //    nobody signed is discarded before it is interpreted.
-  const ownerKey = await publicKeyFromCertificate(ownerCertPem);
-  assertSignerRowSupported(ownerKey, rows, 'Owner');
+  //    nobody signed is discarded before it is interpreted. The Owner's in the
+  //    form its certificate dictates (§9.3).
   assertSignerRowSupported(await publicKeyFromCertificate(paCertPem), rows, 'Policy Authority');
-  if (!(await verifyBody(body, ownerSig, ownerKey))) {
+  const signerPem = await findOwnerSigner({ body, ownerSig, ownerCertPems });
+  if (!signerPem) {
     throw new DenyError('ERR_OWNER_SIG_INVALID', 'owner signature does not verify over the policy body');
   }
+  const ownerCert = parseCertificate(signerPem);
   const paKey = await publicKeyFromCertificate(paCertPem);
   if (!(await verifyBody(body, paSig, paKey))) {
     throw new DenyError('ERR_PA_SIG_INVALID', 'Policy Authority signature does not verify over the policy body');
   }
-  onStage(4, 'Owner and Policy Authority signatures both verify over the same body');
+  // §9.3 — "A record of an Owner signature MUST identify the certificate that made it".
+  const ownerCertificateSha256 = await certificateSha256(signerPem);
+  onStage(4, `Owner and Policy Authority signatures both verify over the same body; Owner certificate sha256:${ownerCertificateSha256}`);
 
   // ── Stage 5, then stage 6 — the signed body's structure.
   assertFieldGuard(body);
@@ -337,5 +348,6 @@ export async function validatePolicyUpdate({
     applicable: true,
     detail: `policy v${body.version} for ${body.subject.slice(0, 8)}… dual-signed, current, hash intact, within bounds`,
     subject: body.subject,
+    owner_certificate_sha256: ownerCertificateSha256,
   };
 }

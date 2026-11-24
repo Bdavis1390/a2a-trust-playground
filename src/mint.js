@@ -68,6 +68,7 @@ import {
 } from './policy.js';
 import { AuditChain, spawnEntry } from './audit-chain.js';
 import { assertWithinHours, hoursWithin, validateWindows } from './hours.js';
+import { verifyOwnerSignature } from './webauthn.js';
 import { DenyError } from './errors.js';
 import { bytesToBase64, bytesToHex } from './encoding.js';
 
@@ -301,7 +302,7 @@ export async function issueCertificate({
   commonName, subjectPublicKey, issuer = null, isCa = false, notBefore, notAfter,
   template = null, spawn = null, keyUsageBits = null, serialBytes = SERIAL_RANDOM_OCTETS,
   serialOctets = null, revocationSource = true, criticalExtensions = true, selfSignKey = null,
-  uris = undefined,
+  uris = undefined, extKeyUsage = [OID.clientAuth],
 }) {
   const cert = new Certificate();
   cert.version = 2;                       // v3
@@ -334,7 +335,7 @@ export async function issueCertificate({
     cert.extensions.push(new Extension({
       extnID: OID.extKeyUsage,
       critical: true,
-      extnValue: new ExtKeyUsage({ keyPurposes: [OID.clientAuth] }).toSchema().toBER(false),
+      extnValue: new ExtKeyUsage({ keyPurposes: [...extKeyUsage] }).toSchema().toBER(false),
     }));
     if (revocationSource) cert.extensions.push(crlDistributionPointsExtension());
   }
@@ -654,7 +655,8 @@ export class Registry {
       const cert = parseCertificate(node.cert_pem);
       const a = node.attestation;
       const known = a !== null && typeof a === 'object'
-        && await verifyBody(a.body, a.owner_sig, ownerKey) && await verifyBody(a.body, a.pa_sig, paKey);
+        && await verifyOwnerSignature({ body: a.body, ownerSig: a.owner_sig, ownerCertPem: authorities.owner.cert_pem }).catch(() => false)
+        && await verifyBody(a.body, a.pa_sig, paKey);
       registry.issued.set(subjectCN(cert), { serial: serialHex(cert), notAfter: cert.notAfter.value,
         signerRows: known ? [suiteForKey(ownerKey).type, suiteForKey(paKey).type] : null,
         keySha256: await certKeySha256(cert) });
@@ -752,7 +754,7 @@ export class Registry {
     if (unsupported) {
       throw new DenyError('ERR_SIGNATURE_ALGORITHM', `a signer key is ${unsupported}, a row of Table 2 this Registry does not support`);
     }
-    if (!(await verifyBody(body, attested.owner_sig, ownerKey))) {
+    if (!(await verifyOwnerSignature({ body, ownerSig: attested.owner_sig, ownerCertPem: this.authorities.owner.cert_pem }))) {
       throw new DenyError('ERR_TEMPLATE_SIGNATURE', 'Owner signature does not verify over the template');
     }
     if (!(await verifyBody(body, attested.pa_sig, paKey))) {
@@ -870,9 +872,8 @@ export class Registry {
     assertEnvelope(envelope, { requireHash: true });
     assertFlatObject(envelope.body, 'policy');   // §3: before any further processing
     // §3.1 — both signatures before any member of body is acted on.
-    const ownerKey = await publicKeyFromCertificate(this.authorities.owner.cert_pem);
     const paKey = await publicKeyFromCertificate(this.authorities.pa.cert_pem);
-    if (!(await verifyBody(envelope.body, envelope.owner_sig, ownerKey))) {
+    if (!(await verifyOwnerSignature({ body: envelope.body, ownerSig: envelope.owner_sig, ownerCertPem: this.authorities.owner.cert_pem }))) {
       throw new DenyError('ERR_OWNER_SIG_INVALID', 'a policy in force: owner signature does not verify over the body');
     }
     if (!(await verifyBody(envelope.body, envelope.pa_sig, paKey))) {

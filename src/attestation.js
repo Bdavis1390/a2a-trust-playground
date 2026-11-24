@@ -21,6 +21,7 @@ import { canonicalize } from './canonical.js';
 import { publicKeyFromCertificate, verifyBody, suiteForKey } from './crypto-sign.js';
 import { validateCertificate, parseCertificate, subjectCN, serialHex } from './x509.js';
 import { assertSignerNotRevoked } from './bounds.js';
+import { findOwnerSigner } from './webauthn.js';
 
 const TEMPLATE_ENVELOPE_FIELDS = ['body', 'owner_sig', 'pa_sig'];
 
@@ -54,22 +55,32 @@ export async function assertCarriedAttestation({ envelope, template, certNotBefo
     throw new DenyError('ERR_TEMPLATE_SIGNATURE', 'the attestation the document carries is not of this certificate\'s template');
   }
 
+  // The Owner certificates held (an owner value may name a role, §9.3) and
+  // the Policy Authority's: the attesters are those whose keys verify.
+  const ownerPems = [authorities?.owner?.cert_pem, ...(authorities?.other_owners ?? []).map((o) => o?.cert_pem)].filter(Boolean);
   for (const [role, label, sig] of [['owner', 'Owner', envelope.owner_sig], ['pa', 'Policy Authority', envelope.pa_sig]]) {
-    const pem = authorities?.[role]?.cert_pem;
-    if (!pem) {
+    const candidates = role === 'owner' ? ownerPems : [authorities?.pa?.cert_pem].filter(Boolean);
+    if (!candidates.length) {
       throw new DenyError('ERR_TEMPLATE_SIGNATURE', `the document carries no ${label} certificate to verify the attestation with`);
     }
-    const key = await publicKeyFromCertificate(pem);
-    const row = suiteForKey(key).type;
-    if (!rows.includes(row)) {
-      throw new DenyError('ERR_NOT_GRANDFATHERED',
-        `the template was attested with a ${row} ${label} key, a row of Table 2 this relying party does not support (§3.1); the attestation is not grandfathered`);
+    for (const candidate of candidates) {
+      const row = suiteForKey(await publicKeyFromCertificate(candidate)).type;
+      if (!rows.includes(row)) {
+        throw new DenyError('ERR_NOT_GRANDFATHERED',
+          `the template was attested with a ${row} ${label} key, a row of Table 2 this relying party does not support (§3.1); the attestation is not grandfathered`);
+      }
     }
-    if (!(await verifyBody(envelope.body, sig, key))) {
+    const pem = role === 'owner'
+      ? await findOwnerSigner({ body: envelope.body, ownerSig: sig, ownerCertPems: candidates })
+      : ((await verifyBody(envelope.body, sig, await publicKeyFromCertificate(candidates[0]))) ? candidates[0] : null);
+    if (!pem) {
       throw new DenyError('ERR_TEMPLATE_SIGNATURE',
         `the ${label} signature of the carried attestation does not verify under the document's ${label} certificate`);
     }
     const cert = parseCertificate(pem);
+    if (role === 'owner' && subjectCN(cert) !== template.owner) {
+      throw new DenyError('ERR_OWNER_CERT_MISMATCH', 'the Owner certificate that signed the attestation does not name the template owner');
+    }
     try {
       await validateCertificate({ certPem: pem, caCert, agentId: subjectCN(cert), now: certNotBefore, role: 'authority' });
     } catch (e) {

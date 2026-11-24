@@ -39,6 +39,16 @@ beforeAll(async () => {
   minted = await mintChain({ parent: parentT, child: childT, now });
 }, 30_000);
 
+describe('scopes are bounded by the §8.2 extension size limit, not by a count', () => {
+  it('a template of 200 scopes at the 64-octet maximum is minted and validates', async () => {
+    const subject = newAgentId();
+    const scopes = Array.from({ length: 200 }, (_, i) => `s${String(i).padStart(3, '0')}:`.padEnd(64, 'a'));
+    const m = await mintChain({ parent: templateFor({ subject, scopes }) });
+    const r = await validateCertificate({ certPem: m.agents[0].cert_pem, caPem: m.ca.cert_pem, agentId: subject });
+    expect(r.template.allowed_scopes).toHaveLength(200);
+  }, 30_000);
+});
+
 describe('the playground validator accepts its own output', () => {
   it('the anchor is a valid CA', () => validateAnchor(minted.ca.cert_pem));
   it('every minted agent passes full §7 validation and carries its template', async () => {

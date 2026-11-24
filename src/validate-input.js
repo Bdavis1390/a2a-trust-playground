@@ -48,7 +48,6 @@ export const MAX_DOCUMENT_BYTES = 256 * 1024;
  */
 export const MAX_PEM_BYTES      = 32 * 1024;
 export const MAX_SCOPE_LENGTH   = 64;
-export const MAX_SCOPES         = 32;
 export const MAX_TEXT_LENGTH    = 128;
 export const MAX_CHILDREN       = 1000;
 export const MAX_NESTING_DEPTH  = 32;
@@ -125,9 +124,7 @@ export function validateScopeSet(value, field = 'allowed_scopes') {
   if (!Array.isArray(value)) {
     throw new DenyError('ERR_SCHEMA_VIOLATION', `${field} must be an array`);
   }
-  if (value.length > MAX_SCOPES) {
-    throw new DenyError('ERR_FIELD_RANGE', `${field} exceeds ${MAX_SCOPES} entries`);
-  }
+  // No count limit in -04: the §8.2 extension size limit bounds a template's scopes.
   value.forEach(validateScope);
   if (new Set(value).size !== value.length) {
     throw new DenyError('ERR_SCHEMA_VIOLATION', `${field} contains duplicates`);

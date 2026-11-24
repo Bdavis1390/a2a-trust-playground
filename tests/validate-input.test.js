@@ -52,8 +52,8 @@ describe('scopes — §10.3 syntax and set semantics', () => {
   it('rejects uppercase — no case folding', () => denies('ERR_SCOPE_SYNTAX', () => v.validateScope('Read:Events')));
   it('rejects a wildcard — admin:* names nothing', () => denies('ERR_SCOPE_SYNTAX', () => v.validateScope('admin:*')));
   it('rejects a confusable — Cyrillic е', () => denies('ERR_SCOPE_SYNTAX', () => v.validateScope('rеad:events')));
-  it('rejects more than 32 scopes', () =>
-    denies('ERR_FIELD_RANGE', () => v.validateScopeSet(Array.from({ length: 33 }, (_, i) => `s${i}`))));
+  it('accepts 33 scopes: -04 sets no count, the §8.2 extension size limit bounds a template', () =>
+    expect(v.validateScopeSet(Array.from({ length: 33 }, (_, i) => `s${i}`))).toHaveLength(33));
   it('rejects duplicates rather than de-duplicating', () =>
     denies('ERR_SCHEMA_VIOLATION', () => v.validateScopeSet(['a', 'a'])));
   it('accepts an empty collection — emptiness is refused where it matters, at the request', () =>

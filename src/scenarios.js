@@ -46,7 +46,13 @@ async function authorityKeys(d) {
 export async function setInForcePolicy(d, subject, changes = {}) {
   const { ownerKey, paKey } = await authorityKeys(d);
   const current = inForceOf(d, subject);
-  const body = { ...(current?.body ?? {}), ...changes, subject };
+  // With none in force (a new version inherits none, §12.3), a fresh policy
+  // starts from the template certificate's own ceiling, version 1.
+  const node = (d.chain ?? []).find((n) => n.role === 'agent' && n.metadata?.agent_id === subject);
+  const t = !current && node ? templateOf(node) : null;
+  const fresh = t ? { owner: t.owner, org_id: t.org_id, scopes: [...t.allowed_scopes], spawn_targets: [...t.can_spawn],
+    version: 1, issued_at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') } : {};
+  const body = { ...(current?.body ?? fresh), ...changes, subject };
   const envelope = await signEnvelope(body, ownerKey, paKey, { withHash: true });
   d.policies = (d.policies ?? []).filter((p) => p?.body?.subject !== subject);
   d.policies.push(envelope);
@@ -86,6 +92,9 @@ export async function reissueThroughRegistry(d, node, changes = {}, { now = new 
  * still refuses their reuse.
  */
 export function publishRegistryState(d, registry) {
+  // §12.3 — a policy the Registry retired (a new version inherits none) is no
+  // longer in force.
+  d.policies = (d.policies ?? []).filter((p) => registry.policies.has(p?.body?.subject));
   d.crl = {
     ...(d.crl ?? {}),
     certificates: structuredClone(registry.certificateRevocations),

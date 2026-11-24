@@ -12,7 +12,7 @@ import { Registry, newAgentId } from '../src/mint.js';
 import { buildDefaultDocument, templateFor } from '../src/defaults.js';
 import { runPipeline } from '../src/pipeline.js';
 import { parseCertificate, serialHex } from '../src/x509.js';
-import { childOf, parentOf, reissueThroughRegistry } from '../src/scenarios.js';
+import { childOf, parentOf, reissueThroughRegistry, setInForcePolicy } from '../src/scenarios.js';
 
 const serialOf = (pem) => serialHex(parseCertificate(pem));
 
@@ -55,6 +55,9 @@ describe('§12.1, §14.4 — published where relying parties look, and honoured 
     const prior = parentOf(d).cert_pem;
     await reissueThroughRegistry(d, parentOf(d), {}, { now });
     expect(d.crl.certificates.map((e) => e.serial)).toEqual([serialOf(prior)]);
+    // §12.3: the new version inherits no policy; the walk passes once one is adopted.
+    expect(d.policies.some((p) => p.body.subject === parentOf(d).metadata.agent_id)).toBe(false);
+    await setInForcePolicy(d, parentOf(d).metadata.agent_id);
     expect((await run(d)).verdict).toBe('PASS');
   });
   it('the prior certificate, presented again, is refused as revoked', async () => {
@@ -84,5 +87,29 @@ describe('§12.1, §14.4 — published where relying parties look, and honoured 
   it('an agent ID in crl.revoked still revokes every certificate of that identity', async () => {
     const d = clone(); d.crl.revoked = [childOf(d).metadata.agent_id];
     expect((await run(d)).error_code).toBe('ERR_AGENT_REVOKED');
+  });
+});
+
+describe('§12.3 — a new version inherits no dynamic policy', () => {
+  it('the Registry retires the policy in force when a fresh attestation issues, and audits it', async () => {
+    const now = new Date();
+    const registry = await Registry.create({ now });
+    const t = templateFor({ subject: newAgentId(), scopes: ['read:events'] });
+    await registry.issue(await registry.attest(t), { now });
+    await registry.adoptPolicyFor(t, { now });
+    expect(registry.policies.has(t.subject)).toBe(true);
+    await registry.issue(await registry.attest(t), { now });
+    expect(registry.policies.has(t.subject)).toBe(false);
+    expect(registry.audit.chain.some((e) => e.action === 'retire_policy' && e.agent === t.subject)).toBe(true);
+  });
+  it('a renewal from the same attestation keeps its policy', async () => {
+    const now = new Date();
+    const registry = await Registry.create({ now });
+    const t = templateFor({ subject: newAgentId(), scopes: ['read:events'] });
+    const attested = await registry.attest(t);
+    await registry.issue(attested, { now });
+    await registry.adoptPolicyFor(t, { now });
+    await registry.issue(attested, { now: new Date(now.getTime() + 60_000) });
+    expect(registry.policies.has(t.subject)).toBe(true);
   });
 });

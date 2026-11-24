@@ -418,9 +418,10 @@ describe('the chain document asserts no authority of its own', () => {
     await setInForcePolicy(d, p.metadata.agent_id, { scopes: ['read:events'] });
     expect((await run(d)).verdict).toBe('PASS');
   });
-  it('narrowing the parent WITHOUT re-stating its policy is refused: a retired template’s policy is not inherited (§8.3, §12.3)', async () => {
+  it('narrowing the parent WITHOUT adopting a new policy is refused: a new version inherits none (§12.3), and an agent with no policy in force may not spawn (§10.2)', async () => {
     const d = clone(); await reissueThroughRegistry(d, parentOf(d), { allowed_scopes: ['read:events'] }, { now });
-    await expectRefusal(d, 'ERR_POLICY_EXCEEDS_TEMPLATE', '8.3');
+    expect(d.policies.some((p) => p.body.subject === parentOf(d).metadata.agent_id)).toBe(false);
+    await expectRefusal(d, 'ERR_SPAWN_NOT_IN_POLICY', '10.2');
   });
 });
 

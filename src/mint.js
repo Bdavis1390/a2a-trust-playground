@@ -711,7 +711,8 @@ export class Registry {
       try { grantId = parseSpawnExtension(cert)?.grant_id ?? null; } catch { grantId = null; }
       registry.issued.set(subjectCN(cert), { serial: serialHex(cert), notAfter: cert.notAfter.value,
         signerRows: known ? [suiteForKey(ownerKey).type, suiteForKey(paKey).type] : null,
-        keySha256: await certKeySha256(cert), grantId });
+        keySha256: await certKeySha256(cert), grantId,
+        attestationKey: known ? await Registry.attestationKey(a) : null });
     }
     registry.deletions = validateDeletions(structuredClone(doc.crl?.deleted ?? []));
     // §13.4 — the grants revoked by their Grantor. An unreadable list is not empty.
@@ -860,8 +861,17 @@ export class Registry {
     if (prior && prior.notAfter > now) {
       await this.revokeCertificate({ serial: prior.serial, subject: body.subject, reason: 'superseded', now });
     }
+    // §12.3 — "The following MUST NOT be inherited from a previous version:
+    // ... Dynamic policies". A fresh attestation is a new version (§12.1); a
+    // renewal issues from the same one. Where the prior attestation is not
+    // known, the issuance is taken as a new version (fail closed).
+    if (prior && prior.attestationKey !== key && this.policies.has(body.subject)) {
+      this.policies.delete(body.subject);
+      await this.audit.append({ action: 'retire_policy', outcome: 'ALLOWED', agent: body.subject,
+        detail: 'a new template version inherits no dynamic policy (§12.3)' }, now);
+    }
     this.issued.set(body.subject, { serial: serialHex(cert), notAfter, signerRows, keySha256: await certKeySha256(cert),
-      grantId: spawn?.grant_id ?? null });
+      grantId: spawn?.grant_id ?? null, attestationKey: key });
     // §19.11 — the agent's key stays in the page's memory, beside its certificate.
     holdAgentKey(await toPem(cert), keys.privateKey);
     if (record) {

@@ -1,0 +1,640 @@
+{
+  "draft": "draft-tonyai-a2a-trust-04",
+  "generated_at": "2026-11-24T17:48:06.656Z",
+  "note": "Signatures are randomized or verified, never compared: verify them. Certificates are PEM strings inside the JSON, and no private key is included. The agent certificates carry the critical Agent Template extension (1.3.6.1.4.1.67648.1) and, on a child, the critical Agent Spawn extension (1.3.6.1.4.1.67648.2), so openssl verify refuses them by design and openssl verify -ignore_critical accepts them. Validate as of generated_at.",
+  "vectors": [
+    {
+      "name": "inside its hours",
+      "section": "8.4",
+      "description": "The acting agent's policy in force carries Hours [\"MO,TU,WE,TH,FR,SA,SU 00:00-00:00\"] in UTC.",
+      "document": {
+        "chain": [
+          {
+            "role": "ca",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIICqDCCAk2gAwIBAgITELn2M8cTFvVQEiyd2tiLlTrDvDAKBggqhkjOPQQDAjB7\nMQswCQYDVQQGDAJVUzEhMB8GA1UECgwYUGhhbGFueEFJIEEyQSBQbGF5Z3JvdW5k\nMScwJQYDVQQLDB5ERU1PIE9OTFkgLSBOT1QgRk9SIFBST0RVQ1RJT04xIDAeBgNV\nBAMMF0EyQS1UcnVzdC1QbGF5Z3JvdW5kLUNBMB4XDTI2MTEyNDE3NDgwNloXDTI2\nMTEyNTE3NDgwNlowezELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBB\nMkEgUGxheWdyb3VuZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9E\nVUNUSU9OMSAwHgYDVQQDDBdBMkEtVHJ1c3QtUGxheWdyb3VuZC1DQTBZMBMGByqG\nSM49AgEGCCqGSM49AwEHA0IABG1ps5/MUltR1o3PtcrwVlni2s2Xl3M2FELBNdCM\nhYpG+KHTWo4g3R+rAktDaLX+UYFaSLXGY4AmLFliLeftPQqjga8wgawwEgYDVR0T\nAQH/BAgwBgEB/wIBADAOBgNVHQ8BAf8EBAMCAAYwgYUGA1UdHgEB/wR7MHmgdzBd\npFswWTELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBBMkEgUGxheWdy\nb3VuZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9EVUNUSU9OMAqC\nCC5pbnZhbGlkMAqBCC5pbnZhbGlkMAoGCCqGSM49BAMCA0kAMEYCIQCA9BaCIPDD\nEfVZR/qPKwNe3M2Mo+3kQFUpxhYPTjK4egIhAO4QNJnhpOEfnlu0G0P4WXhPqOyR\nWzb5aw//iF7x0tl1\n-----END CERTIFICATE-----\n",
+            "metadata": {
+              "subject": "A2A-Trust-Playground-CA"
+            }
+          },
+          {
+            "role": "agent",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIIEVDCCA/mgAwIBAgIUAP8sbbWZODl2Tz1fyhdC8rTcwG0wCgYIKoZIzj0EAwIw\nezELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBBMkEgUGxheWdyb3Vu\nZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9EVUNUSU9OMSAwHgYD\nVQQDDBdBMkEtVHJ1c3QtUGxheWdyb3VuZC1DQTAeFw0yNjExMjQxNzQ4MDZaFw0y\nNjExMjUxNzQ4MDZaMIGIMQswCQYDVQQGDAJVUzEhMB8GA1UECgwYUGhhbGFueEFJ\nIEEyQSBQbGF5Z3JvdW5kMScwJQYDVQQLDB5ERU1PIE9OTFkgLSBOT1QgRk9SIFBS\nT0RVQ1RJT04xLTArBgNVBAMMJDAxYTIwZWFjLTBlODItNzEyOC1hOThlLThjN2Vh\nYjhmMTZjYjBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABG6r7e16ugO6Ad0eOJrR\nDCxtCg8I+pwUnONIsU+hnpPxtRt2tfeZ1tr0vYcDcizNXlmH8WsdyrVI8ATPBKQg\nPz+jggJLMIICRzAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIAgDAWBgNVHSUB\nAf8EDDAKBggrBgEFBQcDAjA5BgNVHR8EMjAwMC6gLKAqhihodHRwOi8vY3JsLmEy\nYS1wbGF5Z3JvdW5kLmludmFsaWQvY2EuY3JsMFUGA1UdEQROMEyGSnNwaWZmZTov\nL2EyYS1wbGF5Z3JvdW5kLmludmFsaWQvYWdlbnQvMDFhMjBlYWMtMGU4Mi03MTI4\nLWE5OGUtOGM3ZWFiOGYxNmNiMIIBewYJKwYBBAGEkEABAQH/BIIBaXsiYWxsb3dl\nZF9zY29wZXMiOlsicmVhZDpldmVudHMiLCJ3cml0ZTpldmVudHMiXSwiY2FuX3Nw\nYXduIjpbIjAxYTIwZWFjLTBlODItN2ZlOC1iNjYzLTJkMmIxY2VhODM5OCJdLCJt\nYXhfY2hpbGRyZW4iOjEsIm9yZ19pZCI6InBsYXlncm91bmQtb3JnIiwib3duZXIi\nOiJvd25lci1hdXRob3JpdHkiLCJwZXJtaXR0ZWRfb3BlcmF0aW9ucyI6WyJzcGF3\nbiIsInJlYWQiLCJ3cml0ZSJdLCJwb2xpY3lfcmVmIjoicG9saWN5LXN0b3JlLzAx\nYTIwZWFjLTBlODItNzEyOC1hOThlLThjN2VhYjhmMTZjYi9jdXJyZW50Iiwic3Vi\namVjdCI6IjAxYTIwZWFjLTBlODItNzEyOC1hOThlLThjN2VhYjhmMTZjYiIsInR0\nbF9zZWNvbmRzIjo4NjQwMH0wCgYIKoZIzj0EAwIDSQAwRgIhAO8HzuD+zb9obGzb\nDXsub2AWJSVOtUlAnlDuYPftyfdJAiEA4ct0cKD6HND7/h4XbA1C/HHSXDU8+YrF\n8w1CPg0yLNQ=\n-----END CERTIFICATE-----\n",
+            "metadata": {
+              "agent_id": "01a20eac-0e82-7128-a98e-8c7eab8f16cb"
+            }
+          },
+          {
+            "role": "agent",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIIErDCCBFKgAwIBAgITFpz/jlLswQ6Ds2ruie6xG00SbDAKBggqhkjOPQQDAjB7\nMQswCQYDVQQGDAJVUzEhMB8GA1UECgwYUGhhbGFueEFJIEEyQSBQbGF5Z3JvdW5k\nMScwJQYDVQQLDB5ERU1PIE9OTFkgLSBOT1QgRk9SIFBST0RVQ1RJT04xIDAeBgNV\nBAMMF0EyQS1UcnVzdC1QbGF5Z3JvdW5kLUNBMB4XDTI2MTEyNDE3NDgwNloXDTI2\nMTEyNTA1NDgwNlowgYgxCzAJBgNVBAYMAlVTMSEwHwYDVQQKDBhQaGFsYW54QUkg\nQTJBIFBsYXlncm91bmQxJzAlBgNVBAsMHkRFTU8gT05MWSAtIE5PVCBGT1IgUFJP\nRFVDVElPTjEtMCsGA1UEAwwkMDFhMjBlYWMtMGU4Mi03ZmU4LWI2NjMtMmQyYjFj\nZWE4Mzk4MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEx75K3rhg9r8ssLGkWSpm\nCVFrrsVeh/oI45ZSvv5tY09zhQiAEvF4QXmmMr9vMZdWuFgdM98GOB9EVLvlTwXZ\nGqOCAqUwggKhMAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/BAQDAgCAMBYGA1UdJQEB\n/wQMMAoGCCsGAQUFBwMCMDkGA1UdHwQyMDAwLqAsoCqGKGh0dHA6Ly9jcmwuYTJh\nLXBsYXlncm91bmQuaW52YWxpZC9jYS5jcmwwVQYDVR0RBE4wTIZKc3BpZmZlOi8v\nYTJhLXBsYXlncm91bmQuaW52YWxpZC9hZ2VudC8wMWEyMGVhYy0wZTgyLTdmZTgt\nYjY2My0yZDJiMWNlYTgzOTgwggE2BgkrBgEEAYSQQAEBAf8EggEkeyJhbGxvd2Vk\nX3Njb3BlcyI6WyJyZWFkOmV2ZW50cyJdLCJjYW5fc3Bhd24iOltdLCJtYXhfY2hp\nbGRyZW4iOjAsIm9yZ19pZCI6InBsYXlncm91bmQtb3JnIiwib3duZXIiOiJvd25l\nci1hdXRob3JpdHkiLCJwZXJtaXR0ZWRfb3BlcmF0aW9ucyI6WyJyZWFkIl0sInBv\nbGljeV9yZWYiOiJwb2xpY3ktc3RvcmUvMDFhMjBlYWMtMGU4Mi03ZmU4LWI2NjMt\nMmQyYjFjZWE4Mzk4L2N1cnJlbnQiLCJzdWJqZWN0IjoiMDFhMjBlYWMtMGU4Mi03\nZmU4LWI2NjMtMmQyYjFjZWE4Mzk4IiwidHRsX3NlY29uZHMiOjQzMjAwfTCBnAYJ\nKwYBBAGEkEACAQH/BIGLeyJwYXJlbnRfYWdlbnRfaWQiOiIwMWEyMGVhYy0wZTgy\nLTcxMjgtYTk4ZS04YzdlYWI4ZjE2Y2IiLCJzcGF3bl9ub25jZSI6IktMOVdqbGtD\ncVVlZnBHREY0RDZhZmc9PSIsInNwYXduZWRfYXQiOiIyMDI2LTExLTI0VDE3OjQ4\nOjA2LjY1NloifTAKBggqhkjOPQQDAgNIADBFAiEA4FHlVz59L8nAZ6PaLQd++eDO\n1tE8lV0Z7xtyjRvbgd0CIDA+JKdDzuG8kHtKsy4tOfqUIWlQD6sXTpcOZMoJBfhl\n-----END CERTIFICATE-----\n",
+            "metadata": {
+              "agent_id": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+              "parent_agent_id": "01a20eac-0e82-7128-a98e-8c7eab8f16cb"
+            },
+            "requested_scopes": [
+              "read:events"
+            ]
+          }
+        ],
+        "authorities": {
+          "owner": {
+            "common_name": "owner-authority",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIICYzCCAgmgAwIBAgIUAL7aJaok4LxSqvzf1Udp18fLv2MwCgYIKoZIzj0EAwIw\nezELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBBMkEgUGxheWdyb3Vu\nZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9EVUNUSU9OMSAwHgYD\nVQQDDBdBMkEtVHJ1c3QtUGxheWdyb3VuZC1DQTAeFw0yNjExMjQxNzQ4MDZaFw0y\nNjExMjUxNzQ4MDZaMHMxCzAJBgNVBAYMAlVTMSEwHwYDVQQKDBhQaGFsYW54QUkg\nQTJBIFBsYXlncm91bmQxJzAlBgNVBAsMHkRFTU8gT05MWSAtIE5PVCBGT1IgUFJP\nRFVDVElPTjEYMBYGA1UEAwwPb3duZXItYXV0aG9yaXR5MFkwEwYHKoZIzj0CAQYI\nKoZIzj0DAQcDQgAE9YizYVhP/OhVYhy9wgTMioZ6LqDux1q47MQdsqDnyvNXy7ZM\n+vYoHZITN5gQP2+UaoAx7qWcvZiNyvh3Azfy1aNzMHEwDAYDVR0TAQH/BAIwADAO\nBgNVHQ8BAf8EBAMCAIAwFgYDVR0lAQH/BAwwCgYIKwYBBQUHAwIwOQYDVR0fBDIw\nMDAuoCygKoYoaHR0cDovL2NybC5hMmEtcGxheWdyb3VuZC5pbnZhbGlkL2NhLmNy\nbDAKBggqhkjOPQQDAgNIADBFAiEAr3xlOje6fQSXZCe4Wbnjig8h0BIkyp5jS5QM\nRs7q7i4CIBX4MI+V91ds4qwKF5CApVHGJ+DcB3OCMicpDQgipHfL\n-----END CERTIFICATE-----\n"
+          },
+          "pa": {
+            "common_name": "policy-authority",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIICYzCCAgqgAwIBAgIUAJEVsU3hwPjUOG1gm2uxuj+Jd0cwCgYIKoZIzj0EAwIw\nezELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBBMkEgUGxheWdyb3Vu\nZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9EVUNUSU9OMSAwHgYD\nVQQDDBdBMkEtVHJ1c3QtUGxheWdyb3VuZC1DQTAeFw0yNjExMjQxNzQ4MDZaFw0y\nNjExMjUxNzQ4MDZaMHQxCzAJBgNVBAYMAlVTMSEwHwYDVQQKDBhQaGFsYW54QUkg\nQTJBIFBsYXlncm91bmQxJzAlBgNVBAsMHkRFTU8gT05MWSAtIE5PVCBGT1IgUFJP\nRFVDVElPTjEZMBcGA1UEAwwQcG9saWN5LWF1dGhvcml0eTBZMBMGByqGSM49AgEG\nCCqGSM49AwEHA0IABCHW7v6asLrYUp1MScsB0ApJsRLc9bgjvygLrpWmywvinb7/\nR+W0Z2hQ4J1kfiF6FX4f/tn55rh4yX98Nqh+HbujczBxMAwGA1UdEwEB/wQCMAAw\nDgYDVR0PAQH/BAQDAgCAMBYGA1UdJQEB/wQMMAoGCCsGAQUFBwMCMDkGA1UdHwQy\nMDAwLqAsoCqGKGh0dHA6Ly9jcmwuYTJhLXBsYXlncm91bmQuaW52YWxpZC9jYS5j\ncmwwCgYIKoZIzj0EAwIDRwAwRAIgDxvYr7VbcMxQvcFBPWBpB4ITZ5vXVnqsRotM\nLH9GJoMCIFAfb2cMU6nWMNo69vGLizmW72dZDTmbFun6nSNkS/nP\n-----END CERTIFICATE-----\n"
+          }
+        },
+        "policy": {
+          "body": {
+            "subject": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+            "owner": "owner-authority",
+            "org_id": "playground-org",
+            "scopes": [
+              "read:events"
+            ],
+            "version": 2,
+            "issued_at": "2026-11-24T17:48:06.656Z"
+          },
+          "owner_sig": "58oBXrz7Dj36qRhJenuE88j/7gP3Wzow2XZnFXbuz38Z1Qfao3I+gwMS1VHLREH2Fc7pPBquTqhyzdL9rGmfbg==",
+          "pa_sig": "sQ4MVFnDXrY4VKbuPYOg69iecOXYBMF+bKLDC3H5m2fJnnGPS8UX4WsPv3R74pui/HnOTSvLZ7sY53W3DqQCnQ==",
+          "content_hash": "dd5241a83dd90195e589075abe16760875ba0ae44e98a9ad3f87362d2ef7ac3b"
+        },
+        "policies": [
+          {
+            "body": {
+              "subject": "01a20eac-0e82-7128-a98e-8c7eab8f16cb",
+              "owner": "owner-authority",
+              "org_id": "playground-org",
+              "scopes": [
+                "read:events",
+                "write:events"
+              ],
+              "spawn_targets": [
+                "01a20eac-0e82-7fe8-b663-2d2b1cea8398"
+              ],
+              "version": 1,
+              "issued_at": "2026-11-24T17:48:06.656Z"
+            },
+            "owner_sig": "LJaTdn4WMCq463SgMV2Bpg3xil31ciG4Quh3ONcI4t6qPLbUEBotXyYN2uBYODwP4ncefM4wwpd9tBRU1LqtGA==",
+            "pa_sig": "Ix+pMKKkHfkB4TUgiGBbo5yfeTa+xL2i5grrzQqNMyQeV08DQU3/BD7+GJmmrPmjG5l+wulL60qfS2B4HN2m0A==",
+            "content_hash": "8b45cd7d3682d445d4345098b5e293b750d185f9feba528868ca2c60e45e3d97"
+          },
+          {
+            "body": {
+              "subject": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+              "owner": "owner-authority",
+              "org_id": "playground-org",
+              "scopes": [
+                "read:events"
+              ],
+              "spawn_targets": [],
+              "version": 1,
+              "issued_at": "2026-11-24T17:48:06.656Z",
+              "hours": [
+                "MO,TU,WE,TH,FR,SA,SU 00:00-00:00"
+              ],
+              "hours_zone": "UTC"
+            },
+            "owner_sig": "Tl0FkV6aDx1BPOe28x9UzlSMY1/5g/IhGH5Z1rRbK5/OQ3uEKTR/zfCw6gPbQ7kNhabu09p/ceY+qNT1F1cB6g==",
+            "pa_sig": "lWsGNkVkm7+MkLTQ0IToCCSO9RFSvAGJHp+qZBa2ga4pv5mBwycfYPqRH1kC9g6NVSsRJXSuo9ku3ny6Y83n8w==",
+            "content_hash": "3517777c0aaa7e07ff4fb3fd3f020c6b3998b96fec4333003eaac8af026507d8"
+          }
+        ],
+        "current_policy_version": 1,
+        "crl": {
+          "revoked": [],
+          "disabled": []
+        },
+        "audit": {
+          "entries": 4,
+          "head_hash": "8c8ff827b001776d298954eb93e53299d5bca39bfcbad19845739ffe5c73b22e",
+          "chain": [
+            {
+              "action": "issue_template",
+              "outcome": "ALLOWED",
+              "agent": "01a20eac-0e82-7128-a98e-8c7eab8f16cb",
+              "detail": "template attested and issued by the Registry",
+              "timestamp": "2026-11-24T17:48:06.656Z",
+              "previous_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+              "entry_hash": "e17610f8a72fa2842a00711b1ce48b8ffb76fcfe41f20dba3e3a3e2154aca0f3"
+            },
+            {
+              "action": "policy_update",
+              "outcome": "ALLOWED",
+              "agent": "01a20eac-0e82-7128-a98e-8c7eab8f16cb",
+              "detail": "dual-signed policy in force, version 1",
+              "timestamp": "2026-11-24T17:48:06.656Z",
+              "previous_hash": "e17610f8a72fa2842a00711b1ce48b8ffb76fcfe41f20dba3e3a3e2154aca0f3",
+              "entry_hash": "aa03e048e1d05613e1893754b650e949ef0e842012d413342b9354c19f078e93"
+            },
+            {
+              "spawning_agent_id": "01a20eac-0e82-7128-a98e-8c7eab8f16cb",
+              "child_template_id": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+              "requested_scopes": [
+                "read:events"
+              ],
+              "granted_scopes": [
+                "read:events"
+              ],
+              "spawn_nonce": "KL9WjlkCqUefpGDF4D6afg==",
+              "outcome": "ALLOWED",
+              "timestamp": "2026-11-24T17:48:06.656Z",
+              "previous_hash": "aa03e048e1d05613e1893754b650e949ef0e842012d413342b9354c19f078e93",
+              "entry_hash": "337440445d0d513a4c8764eea7e522cecc84f2bf723c450751096782adca277b"
+            },
+            {
+              "action": "policy_update",
+              "outcome": "ALLOWED",
+              "agent": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+              "detail": "dual-signed policy in force, version 1",
+              "timestamp": "2026-11-24T17:48:06.656Z",
+              "previous_hash": "337440445d0d513a4c8764eea7e522cecc84f2bf723c450751096782adca277b",
+              "entry_hash": "8c8ff827b001776d298954eb93e53299d5bca39bfcbad19845739ffe5c73b22e"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "PASS"
+      }
+    },
+    {
+      "name": "a call outside its hours",
+      "section": "8.4",
+      "description": "The acting agent's policy in force carries Hours [\"FR 00:00-00:00\"] in UTC, a day other than the one generated_at falls on.",
+      "document": {
+        "chain": [
+          {
+            "role": "ca",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIICqDCCAk2gAwIBAgITELn2M8cTFvVQEiyd2tiLlTrDvDAKBggqhkjOPQQDAjB7\nMQswCQYDVQQGDAJVUzEhMB8GA1UECgwYUGhhbGFueEFJIEEyQSBQbGF5Z3JvdW5k\nMScwJQYDVQQLDB5ERU1PIE9OTFkgLSBOT1QgRk9SIFBST0RVQ1RJT04xIDAeBgNV\nBAMMF0EyQS1UcnVzdC1QbGF5Z3JvdW5kLUNBMB4XDTI2MTEyNDE3NDgwNloXDTI2\nMTEyNTE3NDgwNlowezELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBB\nMkEgUGxheWdyb3VuZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9E\nVUNUSU9OMSAwHgYDVQQDDBdBMkEtVHJ1c3QtUGxheWdyb3VuZC1DQTBZMBMGByqG\nSM49AgEGCCqGSM49AwEHA0IABG1ps5/MUltR1o3PtcrwVlni2s2Xl3M2FELBNdCM\nhYpG+KHTWo4g3R+rAktDaLX+UYFaSLXGY4AmLFliLeftPQqjga8wgawwEgYDVR0T\nAQH/BAgwBgEB/wIBADAOBgNVHQ8BAf8EBAMCAAYwgYUGA1UdHgEB/wR7MHmgdzBd\npFswWTELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBBMkEgUGxheWdy\nb3VuZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9EVUNUSU9OMAqC\nCC5pbnZhbGlkMAqBCC5pbnZhbGlkMAoGCCqGSM49BAMCA0kAMEYCIQCA9BaCIPDD\nEfVZR/qPKwNe3M2Mo+3kQFUpxhYPTjK4egIhAO4QNJnhpOEfnlu0G0P4WXhPqOyR\nWzb5aw//iF7x0tl1\n-----END CERTIFICATE-----\n",
+            "metadata": {
+              "subject": "A2A-Trust-Playground-CA"
+            }
+          },
+          {
+            "role": "agent",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIIEVDCCA/mgAwIBAgIUAP8sbbWZODl2Tz1fyhdC8rTcwG0wCgYIKoZIzj0EAwIw\nezELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBBMkEgUGxheWdyb3Vu\nZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9EVUNUSU9OMSAwHgYD\nVQQDDBdBMkEtVHJ1c3QtUGxheWdyb3VuZC1DQTAeFw0yNjExMjQxNzQ4MDZaFw0y\nNjExMjUxNzQ4MDZaMIGIMQswCQYDVQQGDAJVUzEhMB8GA1UECgwYUGhhbGFueEFJ\nIEEyQSBQbGF5Z3JvdW5kMScwJQYDVQQLDB5ERU1PIE9OTFkgLSBOT1QgRk9SIFBS\nT0RVQ1RJT04xLTArBgNVBAMMJDAxYTIwZWFjLTBlODItNzEyOC1hOThlLThjN2Vh\nYjhmMTZjYjBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABG6r7e16ugO6Ad0eOJrR\nDCxtCg8I+pwUnONIsU+hnpPxtRt2tfeZ1tr0vYcDcizNXlmH8WsdyrVI8ATPBKQg\nPz+jggJLMIICRzAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIAgDAWBgNVHSUB\nAf8EDDAKBggrBgEFBQcDAjA5BgNVHR8EMjAwMC6gLKAqhihodHRwOi8vY3JsLmEy\nYS1wbGF5Z3JvdW5kLmludmFsaWQvY2EuY3JsMFUGA1UdEQROMEyGSnNwaWZmZTov\nL2EyYS1wbGF5Z3JvdW5kLmludmFsaWQvYWdlbnQvMDFhMjBlYWMtMGU4Mi03MTI4\nLWE5OGUtOGM3ZWFiOGYxNmNiMIIBewYJKwYBBAGEkEABAQH/BIIBaXsiYWxsb3dl\nZF9zY29wZXMiOlsicmVhZDpldmVudHMiLCJ3cml0ZTpldmVudHMiXSwiY2FuX3Nw\nYXduIjpbIjAxYTIwZWFjLTBlODItN2ZlOC1iNjYzLTJkMmIxY2VhODM5OCJdLCJt\nYXhfY2hpbGRyZW4iOjEsIm9yZ19pZCI6InBsYXlncm91bmQtb3JnIiwib3duZXIi\nOiJvd25lci1hdXRob3JpdHkiLCJwZXJtaXR0ZWRfb3BlcmF0aW9ucyI6WyJzcGF3\nbiIsInJlYWQiLCJ3cml0ZSJdLCJwb2xpY3lfcmVmIjoicG9saWN5LXN0b3JlLzAx\nYTIwZWFjLTBlODItNzEyOC1hOThlLThjN2VhYjhmMTZjYi9jdXJyZW50Iiwic3Vi\namVjdCI6IjAxYTIwZWFjLTBlODItNzEyOC1hOThlLThjN2VhYjhmMTZjYiIsInR0\nbF9zZWNvbmRzIjo4NjQwMH0wCgYIKoZIzj0EAwIDSQAwRgIhAO8HzuD+zb9obGzb\nDXsub2AWJSVOtUlAnlDuYPftyfdJAiEA4ct0cKD6HND7/h4XbA1C/HHSXDU8+YrF\n8w1CPg0yLNQ=\n-----END CERTIFICATE-----\n",
+            "metadata": {
+              "agent_id": "01a20eac-0e82-7128-a98e-8c7eab8f16cb"
+            }
+          },
+          {
+            "role": "agent",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIIErDCCBFKgAwIBAgITFpz/jlLswQ6Ds2ruie6xG00SbDAKBggqhkjOPQQDAjB7\nMQswCQYDVQQGDAJVUzEhMB8GA1UECgwYUGhhbGFueEFJIEEyQSBQbGF5Z3JvdW5k\nMScwJQYDVQQLDB5ERU1PIE9OTFkgLSBOT1QgRk9SIFBST0RVQ1RJT04xIDAeBgNV\nBAMMF0EyQS1UcnVzdC1QbGF5Z3JvdW5kLUNBMB4XDTI2MTEyNDE3NDgwNloXDTI2\nMTEyNTA1NDgwNlowgYgxCzAJBgNVBAYMAlVTMSEwHwYDVQQKDBhQaGFsYW54QUkg\nQTJBIFBsYXlncm91bmQxJzAlBgNVBAsMHkRFTU8gT05MWSAtIE5PVCBGT1IgUFJP\nRFVDVElPTjEtMCsGA1UEAwwkMDFhMjBlYWMtMGU4Mi03ZmU4LWI2NjMtMmQyYjFj\nZWE4Mzk4MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEx75K3rhg9r8ssLGkWSpm\nCVFrrsVeh/oI45ZSvv5tY09zhQiAEvF4QXmmMr9vMZdWuFgdM98GOB9EVLvlTwXZ\nGqOCAqUwggKhMAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/BAQDAgCAMBYGA1UdJQEB\n/wQMMAoGCCsGAQUFBwMCMDkGA1UdHwQyMDAwLqAsoCqGKGh0dHA6Ly9jcmwuYTJh\nLXBsYXlncm91bmQuaW52YWxpZC9jYS5jcmwwVQYDVR0RBE4wTIZKc3BpZmZlOi8v\nYTJhLXBsYXlncm91bmQuaW52YWxpZC9hZ2VudC8wMWEyMGVhYy0wZTgyLTdmZTgt\nYjY2My0yZDJiMWNlYTgzOTgwggE2BgkrBgEEAYSQQAEBAf8EggEkeyJhbGxvd2Vk\nX3Njb3BlcyI6WyJyZWFkOmV2ZW50cyJdLCJjYW5fc3Bhd24iOltdLCJtYXhfY2hp\nbGRyZW4iOjAsIm9yZ19pZCI6InBsYXlncm91bmQtb3JnIiwib3duZXIiOiJvd25l\nci1hdXRob3JpdHkiLCJwZXJtaXR0ZWRfb3BlcmF0aW9ucyI6WyJyZWFkIl0sInBv\nbGljeV9yZWYiOiJwb2xpY3ktc3RvcmUvMDFhMjBlYWMtMGU4Mi03ZmU4LWI2NjMt\nMmQyYjFjZWE4Mzk4L2N1cnJlbnQiLCJzdWJqZWN0IjoiMDFhMjBlYWMtMGU4Mi03\nZmU4LWI2NjMtMmQyYjFjZWE4Mzk4IiwidHRsX3NlY29uZHMiOjQzMjAwfTCBnAYJ\nKwYBBAGEkEACAQH/BIGLeyJwYXJlbnRfYWdlbnRfaWQiOiIwMWEyMGVhYy0wZTgy\nLTcxMjgtYTk4ZS04YzdlYWI4ZjE2Y2IiLCJzcGF3bl9ub25jZSI6IktMOVdqbGtD\ncVVlZnBHREY0RDZhZmc9PSIsInNwYXduZWRfYXQiOiIyMDI2LTExLTI0VDE3OjQ4\nOjA2LjY1NloifTAKBggqhkjOPQQDAgNIADBFAiEA4FHlVz59L8nAZ6PaLQd++eDO\n1tE8lV0Z7xtyjRvbgd0CIDA+JKdDzuG8kHtKsy4tOfqUIWlQD6sXTpcOZMoJBfhl\n-----END CERTIFICATE-----\n",
+            "metadata": {
+              "agent_id": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+              "parent_agent_id": "01a20eac-0e82-7128-a98e-8c7eab8f16cb"
+            },
+            "requested_scopes": [
+              "read:events"
+            ]
+          }
+        ],
+        "authorities": {
+          "owner": {
+            "common_name": "owner-authority",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIICYzCCAgmgAwIBAgIUAL7aJaok4LxSqvzf1Udp18fLv2MwCgYIKoZIzj0EAwIw\nezELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBBMkEgUGxheWdyb3Vu\nZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9EVUNUSU9OMSAwHgYD\nVQQDDBdBMkEtVHJ1c3QtUGxheWdyb3VuZC1DQTAeFw0yNjExMjQxNzQ4MDZaFw0y\nNjExMjUxNzQ4MDZaMHMxCzAJBgNVBAYMAlVTMSEwHwYDVQQKDBhQaGFsYW54QUkg\nQTJBIFBsYXlncm91bmQxJzAlBgNVBAsMHkRFTU8gT05MWSAtIE5PVCBGT1IgUFJP\nRFVDVElPTjEYMBYGA1UEAwwPb3duZXItYXV0aG9yaXR5MFkwEwYHKoZIzj0CAQYI\nKoZIzj0DAQcDQgAE9YizYVhP/OhVYhy9wgTMioZ6LqDux1q47MQdsqDnyvNXy7ZM\n+vYoHZITN5gQP2+UaoAx7qWcvZiNyvh3Azfy1aNzMHEwDAYDVR0TAQH/BAIwADAO\nBgNVHQ8BAf8EBAMCAIAwFgYDVR0lAQH/BAwwCgYIKwYBBQUHAwIwOQYDVR0fBDIw\nMDAuoCygKoYoaHR0cDovL2NybC5hMmEtcGxheWdyb3VuZC5pbnZhbGlkL2NhLmNy\nbDAKBggqhkjOPQQDAgNIADBFAiEAr3xlOje6fQSXZCe4Wbnjig8h0BIkyp5jS5QM\nRs7q7i4CIBX4MI+V91ds4qwKF5CApVHGJ+DcB3OCMicpDQgipHfL\n-----END CERTIFICATE-----\n"
+          },
+          "pa": {
+            "common_name": "policy-authority",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIICYzCCAgqgAwIBAgIUAJEVsU3hwPjUOG1gm2uxuj+Jd0cwCgYIKoZIzj0EAwIw\nezELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBBMkEgUGxheWdyb3Vu\nZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9EVUNUSU9OMSAwHgYD\nVQQDDBdBMkEtVHJ1c3QtUGxheWdyb3VuZC1DQTAeFw0yNjExMjQxNzQ4MDZaFw0y\nNjExMjUxNzQ4MDZaMHQxCzAJBgNVBAYMAlVTMSEwHwYDVQQKDBhQaGFsYW54QUkg\nQTJBIFBsYXlncm91bmQxJzAlBgNVBAsMHkRFTU8gT05MWSAtIE5PVCBGT1IgUFJP\nRFVDVElPTjEZMBcGA1UEAwwQcG9saWN5LWF1dGhvcml0eTBZMBMGByqGSM49AgEG\nCCqGSM49AwEHA0IABCHW7v6asLrYUp1MScsB0ApJsRLc9bgjvygLrpWmywvinb7/\nR+W0Z2hQ4J1kfiF6FX4f/tn55rh4yX98Nqh+HbujczBxMAwGA1UdEwEB/wQCMAAw\nDgYDVR0PAQH/BAQDAgCAMBYGA1UdJQEB/wQMMAoGCCsGAQUFBwMCMDkGA1UdHwQy\nMDAwLqAsoCqGKGh0dHA6Ly9jcmwuYTJhLXBsYXlncm91bmQuaW52YWxpZC9jYS5j\ncmwwCgYIKoZIzj0EAwIDRwAwRAIgDxvYr7VbcMxQvcFBPWBpB4ITZ5vXVnqsRotM\nLH9GJoMCIFAfb2cMU6nWMNo69vGLizmW72dZDTmbFun6nSNkS/nP\n-----END CERTIFICATE-----\n"
+          }
+        },
+        "policy": {
+          "body": {
+            "subject": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+            "owner": "owner-authority",
+            "org_id": "playground-org",
+            "scopes": [
+              "read:events"
+            ],
+            "version": 2,
+            "issued_at": "2026-11-24T17:48:06.656Z"
+          },
+          "owner_sig": "58oBXrz7Dj36qRhJenuE88j/7gP3Wzow2XZnFXbuz38Z1Qfao3I+gwMS1VHLREH2Fc7pPBquTqhyzdL9rGmfbg==",
+          "pa_sig": "sQ4MVFnDXrY4VKbuPYOg69iecOXYBMF+bKLDC3H5m2fJnnGPS8UX4WsPv3R74pui/HnOTSvLZ7sY53W3DqQCnQ==",
+          "content_hash": "dd5241a83dd90195e589075abe16760875ba0ae44e98a9ad3f87362d2ef7ac3b"
+        },
+        "policies": [
+          {
+            "body": {
+              "subject": "01a20eac-0e82-7128-a98e-8c7eab8f16cb",
+              "owner": "owner-authority",
+              "org_id": "playground-org",
+              "scopes": [
+                "read:events",
+                "write:events"
+              ],
+              "spawn_targets": [
+                "01a20eac-0e82-7fe8-b663-2d2b1cea8398"
+              ],
+              "version": 1,
+              "issued_at": "2026-11-24T17:48:06.656Z"
+            },
+            "owner_sig": "LJaTdn4WMCq463SgMV2Bpg3xil31ciG4Quh3ONcI4t6qPLbUEBotXyYN2uBYODwP4ncefM4wwpd9tBRU1LqtGA==",
+            "pa_sig": "Ix+pMKKkHfkB4TUgiGBbo5yfeTa+xL2i5grrzQqNMyQeV08DQU3/BD7+GJmmrPmjG5l+wulL60qfS2B4HN2m0A==",
+            "content_hash": "8b45cd7d3682d445d4345098b5e293b750d185f9feba528868ca2c60e45e3d97"
+          },
+          {
+            "body": {
+              "subject": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+              "owner": "owner-authority",
+              "org_id": "playground-org",
+              "scopes": [
+                "read:events"
+              ],
+              "spawn_targets": [],
+              "version": 1,
+              "issued_at": "2026-11-24T17:48:06.656Z",
+              "hours": [
+                "FR 00:00-00:00"
+              ],
+              "hours_zone": "UTC"
+            },
+            "owner_sig": "68GkTphABhgx4jNc4YXh5offhgOj7GTyd6Q5CI80P8a+j3hPoX8aTTxFGJJdBa3Z7ng0eYW86wYXK3qXny+gMA==",
+            "pa_sig": "z95DWWYm+9R3skW7mw/OIwo4Ha9tNfpLcgfEX6b9J/uy6xnAroB8k+m1vfbRJA/GQtcHMSHbKgiTtZ6vUOIr0g==",
+            "content_hash": "d01eba48fa23f87785f647baf39f3e550becf2db3ff197abb26f5ea376794f60"
+          }
+        ],
+        "current_policy_version": 1,
+        "crl": {
+          "revoked": [],
+          "disabled": []
+        },
+        "audit": {
+          "entries": 4,
+          "head_hash": "8c8ff827b001776d298954eb93e53299d5bca39bfcbad19845739ffe5c73b22e",
+          "chain": [
+            {
+              "action": "issue_template",
+              "outcome": "ALLOWED",
+              "agent": "01a20eac-0e82-7128-a98e-8c7eab8f16cb",
+              "detail": "template attested and issued by the Registry",
+              "timestamp": "2026-11-24T17:48:06.656Z",
+              "previous_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+              "entry_hash": "e17610f8a72fa2842a00711b1ce48b8ffb76fcfe41f20dba3e3a3e2154aca0f3"
+            },
+            {
+              "action": "policy_update",
+              "outcome": "ALLOWED",
+              "agent": "01a20eac-0e82-7128-a98e-8c7eab8f16cb",
+              "detail": "dual-signed policy in force, version 1",
+              "timestamp": "2026-11-24T17:48:06.656Z",
+              "previous_hash": "e17610f8a72fa2842a00711b1ce48b8ffb76fcfe41f20dba3e3a3e2154aca0f3",
+              "entry_hash": "aa03e048e1d05613e1893754b650e949ef0e842012d413342b9354c19f078e93"
+            },
+            {
+              "spawning_agent_id": "01a20eac-0e82-7128-a98e-8c7eab8f16cb",
+              "child_template_id": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+              "requested_scopes": [
+                "read:events"
+              ],
+              "granted_scopes": [
+                "read:events"
+              ],
+              "spawn_nonce": "KL9WjlkCqUefpGDF4D6afg==",
+              "outcome": "ALLOWED",
+              "timestamp": "2026-11-24T17:48:06.656Z",
+              "previous_hash": "aa03e048e1d05613e1893754b650e949ef0e842012d413342b9354c19f078e93",
+              "entry_hash": "337440445d0d513a4c8764eea7e522cecc84f2bf723c450751096782adca277b"
+            },
+            {
+              "action": "policy_update",
+              "outcome": "ALLOWED",
+              "agent": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+              "detail": "dual-signed policy in force, version 1",
+              "timestamp": "2026-11-24T17:48:06.656Z",
+              "previous_hash": "337440445d0d513a4c8764eea7e522cecc84f2bf723c450751096782adca277b",
+              "entry_hash": "8c8ff827b001776d298954eb93e53299d5bca39bfcbad19845739ffe5c73b22e"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "DENY",
+        "error_code": "ERR_OUTSIDE_HOURS",
+        "draft_section": "8.4"
+      }
+    },
+    {
+      "name": "a lowercase weekday",
+      "section": "8.4",
+      "description": "The parent's certificate, issued by the CA, carries AllowedHours [\"mo 08:00-18:00\"]: a weekday in a window MUST be uppercase.",
+      "document": {
+        "chain": [
+          {
+            "role": "ca",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIICqDCCAk2gAwIBAgITELn2M8cTFvVQEiyd2tiLlTrDvDAKBggqhkjOPQQDAjB7\nMQswCQYDVQQGDAJVUzEhMB8GA1UECgwYUGhhbGFueEFJIEEyQSBQbGF5Z3JvdW5k\nMScwJQYDVQQLDB5ERU1PIE9OTFkgLSBOT1QgRk9SIFBST0RVQ1RJT04xIDAeBgNV\nBAMMF0EyQS1UcnVzdC1QbGF5Z3JvdW5kLUNBMB4XDTI2MTEyNDE3NDgwNloXDTI2\nMTEyNTE3NDgwNlowezELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBB\nMkEgUGxheWdyb3VuZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9E\nVUNUSU9OMSAwHgYDVQQDDBdBMkEtVHJ1c3QtUGxheWdyb3VuZC1DQTBZMBMGByqG\nSM49AgEGCCqGSM49AwEHA0IABG1ps5/MUltR1o3PtcrwVlni2s2Xl3M2FELBNdCM\nhYpG+KHTWo4g3R+rAktDaLX+UYFaSLXGY4AmLFliLeftPQqjga8wgawwEgYDVR0T\nAQH/BAgwBgEB/wIBADAOBgNVHQ8BAf8EBAMCAAYwgYUGA1UdHgEB/wR7MHmgdzBd\npFswWTELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBBMkEgUGxheWdy\nb3VuZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9EVUNUSU9OMAqC\nCC5pbnZhbGlkMAqBCC5pbnZhbGlkMAoGCCqGSM49BAMCA0kAMEYCIQCA9BaCIPDD\nEfVZR/qPKwNe3M2Mo+3kQFUpxhYPTjK4egIhAO4QNJnhpOEfnlu0G0P4WXhPqOyR\nWzb5aw//iF7x0tl1\n-----END CERTIFICATE-----\n",
+            "metadata": {
+              "subject": "A2A-Trust-Playground-CA"
+            }
+          },
+          {
+            "role": "agent",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIIEkDCCBDagAwIBAgITLt0LW6gTjEsvJgvWj/RTIpx5MzAKBggqhkjOPQQDAjB7\nMQswCQYDVQQGDAJVUzEhMB8GA1UECgwYUGhhbGFueEFJIEEyQSBQbGF5Z3JvdW5k\nMScwJQYDVQQLDB5ERU1PIE9OTFkgLSBOT1QgRk9SIFBST0RVQ1RJT04xIDAeBgNV\nBAMMF0EyQS1UcnVzdC1QbGF5Z3JvdW5kLUNBMB4XDTI2MTEyNDE3NDgwNloXDTI2\nMTEyNTE3NDgwNlowgYgxCzAJBgNVBAYMAlVTMSEwHwYDVQQKDBhQaGFsYW54QUkg\nQTJBIFBsYXlncm91bmQxJzAlBgNVBAsMHkRFTU8gT05MWSAtIE5PVCBGT1IgUFJP\nRFVDVElPTjEtMCsGA1UEAwwkMDFhMjBlYWMtMGU4Mi03MTI4LWE5OGUtOGM3ZWFi\nOGYxNmNiMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEmKNuaFYVtL2+aGLyw3Qr\nweReV795u/fU/PGw31vrhNJLZyrpNhfBiHZF20V73XULZw3yg0AVhF2Ldtg+oxGj\nK6OCAokwggKFMAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/BAQDAgCAMBYGA1UdJQEB\n/wQMMAoGCCsGAQUFBwMCMDkGA1UdHwQyMDAwLqAsoCqGKGh0dHA6Ly9jcmwuYTJh\nLXBsYXlncm91bmQuaW52YWxpZC9jYS5jcmwwVQYDVR0RBE4wTIZKc3BpZmZlOi8v\nYTJhLXBsYXlncm91bmQuaW52YWxpZC9hZ2VudC8wMWEyMGVhYy0wZTgyLTcxMjgt\nYTk4ZS04YzdlYWI4ZjE2Y2IwggG5BgkrBgEEAYSQQAEBAf8EggGneyJhbGxvd2Vk\nX2hvdXJzIjpbIm1vIDA4OjAwLTE4OjAwIl0sImFsbG93ZWRfaG91cnNfem9uZSI6\nIlVUQyIsImFsbG93ZWRfc2NvcGVzIjpbInJlYWQ6ZXZlbnRzIiwid3JpdGU6ZXZl\nbnRzIl0sImNhbl9zcGF3biI6WyIwMWEyMGVhYy0wZTgyLTdmZTgtYjY2My0yZDJi\nMWNlYTgzOTgiXSwibWF4X2NoaWxkcmVuIjoxLCJvcmdfaWQiOiJwbGF5Z3JvdW5k\nLW9yZyIsIm93bmVyIjoib3duZXItYXV0aG9yaXR5IiwicGVybWl0dGVkX29wZXJh\ndGlvbnMiOlsic3Bhd24iLCJyZWFkIiwid3JpdGUiXSwicG9saWN5X3JlZiI6InBv\nbGljeS1zdG9yZS8wMWEyMGVhYy0wZTgyLTcxMjgtYTk4ZS04YzdlYWI4ZjE2Y2Iv\nY3VycmVudCIsInN1YmplY3QiOiIwMWEyMGVhYy0wZTgyLTcxMjgtYTk4ZS04Yzdl\nYWI4ZjE2Y2IiLCJ0dGxfc2Vjb25kcyI6ODY0MDB9MAoGCCqGSM49BAMCA0gAMEUC\nIB8enQ7rZZl/tWRb7jAVlnl+Tx69CdLVAjpzYKLaGk4BAiEAnghJSUtLq4V2uMjw\nJ4ve/LCexcaXtDLc95ojIAOI+us=\n-----END CERTIFICATE-----\n",
+            "metadata": {
+              "agent_id": "01a20eac-0e82-7128-a98e-8c7eab8f16cb"
+            }
+          },
+          {
+            "role": "agent",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIIErDCCBFKgAwIBAgITFpz/jlLswQ6Ds2ruie6xG00SbDAKBggqhkjOPQQDAjB7\nMQswCQYDVQQGDAJVUzEhMB8GA1UECgwYUGhhbGFueEFJIEEyQSBQbGF5Z3JvdW5k\nMScwJQYDVQQLDB5ERU1PIE9OTFkgLSBOT1QgRk9SIFBST0RVQ1RJT04xIDAeBgNV\nBAMMF0EyQS1UcnVzdC1QbGF5Z3JvdW5kLUNBMB4XDTI2MTEyNDE3NDgwNloXDTI2\nMTEyNTA1NDgwNlowgYgxCzAJBgNVBAYMAlVTMSEwHwYDVQQKDBhQaGFsYW54QUkg\nQTJBIFBsYXlncm91bmQxJzAlBgNVBAsMHkRFTU8gT05MWSAtIE5PVCBGT1IgUFJP\nRFVDVElPTjEtMCsGA1UEAwwkMDFhMjBlYWMtMGU4Mi03ZmU4LWI2NjMtMmQyYjFj\nZWE4Mzk4MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEx75K3rhg9r8ssLGkWSpm\nCVFrrsVeh/oI45ZSvv5tY09zhQiAEvF4QXmmMr9vMZdWuFgdM98GOB9EVLvlTwXZ\nGqOCAqUwggKhMAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/BAQDAgCAMBYGA1UdJQEB\n/wQMMAoGCCsGAQUFBwMCMDkGA1UdHwQyMDAwLqAsoCqGKGh0dHA6Ly9jcmwuYTJh\nLXBsYXlncm91bmQuaW52YWxpZC9jYS5jcmwwVQYDVR0RBE4wTIZKc3BpZmZlOi8v\nYTJhLXBsYXlncm91bmQuaW52YWxpZC9hZ2VudC8wMWEyMGVhYy0wZTgyLTdmZTgt\nYjY2My0yZDJiMWNlYTgzOTgwggE2BgkrBgEEAYSQQAEBAf8EggEkeyJhbGxvd2Vk\nX3Njb3BlcyI6WyJyZWFkOmV2ZW50cyJdLCJjYW5fc3Bhd24iOltdLCJtYXhfY2hp\nbGRyZW4iOjAsIm9yZ19pZCI6InBsYXlncm91bmQtb3JnIiwib3duZXIiOiJvd25l\nci1hdXRob3JpdHkiLCJwZXJtaXR0ZWRfb3BlcmF0aW9ucyI6WyJyZWFkIl0sInBv\nbGljeV9yZWYiOiJwb2xpY3ktc3RvcmUvMDFhMjBlYWMtMGU4Mi03ZmU4LWI2NjMt\nMmQyYjFjZWE4Mzk4L2N1cnJlbnQiLCJzdWJqZWN0IjoiMDFhMjBlYWMtMGU4Mi03\nZmU4LWI2NjMtMmQyYjFjZWE4Mzk4IiwidHRsX3NlY29uZHMiOjQzMjAwfTCBnAYJ\nKwYBBAGEkEACAQH/BIGLeyJwYXJlbnRfYWdlbnRfaWQiOiIwMWEyMGVhYy0wZTgy\nLTcxMjgtYTk4ZS04YzdlYWI4ZjE2Y2IiLCJzcGF3bl9ub25jZSI6IktMOVdqbGtD\ncVVlZnBHREY0RDZhZmc9PSIsInNwYXduZWRfYXQiOiIyMDI2LTExLTI0VDE3OjQ4\nOjA2LjY1NloifTAKBggqhkjOPQQDAgNIADBFAiEA4FHlVz59L8nAZ6PaLQd++eDO\n1tE8lV0Z7xtyjRvbgd0CIDA+JKdDzuG8kHtKsy4tOfqUIWlQD6sXTpcOZMoJBfhl\n-----END CERTIFICATE-----\n",
+            "metadata": {
+              "agent_id": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+              "parent_agent_id": "01a20eac-0e82-7128-a98e-8c7eab8f16cb"
+            },
+            "requested_scopes": [
+              "read:events"
+            ]
+          }
+        ],
+        "authorities": {
+          "owner": {
+            "common_name": "owner-authority",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIICYzCCAgmgAwIBAgIUAL7aJaok4LxSqvzf1Udp18fLv2MwCgYIKoZIzj0EAwIw\nezELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBBMkEgUGxheWdyb3Vu\nZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9EVUNUSU9OMSAwHgYD\nVQQDDBdBMkEtVHJ1c3QtUGxheWdyb3VuZC1DQTAeFw0yNjExMjQxNzQ4MDZaFw0y\nNjExMjUxNzQ4MDZaMHMxCzAJBgNVBAYMAlVTMSEwHwYDVQQKDBhQaGFsYW54QUkg\nQTJBIFBsYXlncm91bmQxJzAlBgNVBAsMHkRFTU8gT05MWSAtIE5PVCBGT1IgUFJP\nRFVDVElPTjEYMBYGA1UEAwwPb3duZXItYXV0aG9yaXR5MFkwEwYHKoZIzj0CAQYI\nKoZIzj0DAQcDQgAE9YizYVhP/OhVYhy9wgTMioZ6LqDux1q47MQdsqDnyvNXy7ZM\n+vYoHZITN5gQP2+UaoAx7qWcvZiNyvh3Azfy1aNzMHEwDAYDVR0TAQH/BAIwADAO\nBgNVHQ8BAf8EBAMCAIAwFgYDVR0lAQH/BAwwCgYIKwYBBQUHAwIwOQYDVR0fBDIw\nMDAuoCygKoYoaHR0cDovL2NybC5hMmEtcGxheWdyb3VuZC5pbnZhbGlkL2NhLmNy\nbDAKBggqhkjOPQQDAgNIADBFAiEAr3xlOje6fQSXZCe4Wbnjig8h0BIkyp5jS5QM\nRs7q7i4CIBX4MI+V91ds4qwKF5CApVHGJ+DcB3OCMicpDQgipHfL\n-----END CERTIFICATE-----\n"
+          },
+          "pa": {
+            "common_name": "policy-authority",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIICYzCCAgqgAwIBAgIUAJEVsU3hwPjUOG1gm2uxuj+Jd0cwCgYIKoZIzj0EAwIw\nezELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBBMkEgUGxheWdyb3Vu\nZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9EVUNUSU9OMSAwHgYD\nVQQDDBdBMkEtVHJ1c3QtUGxheWdyb3VuZC1DQTAeFw0yNjExMjQxNzQ4MDZaFw0y\nNjExMjUxNzQ4MDZaMHQxCzAJBgNVBAYMAlVTMSEwHwYDVQQKDBhQaGFsYW54QUkg\nQTJBIFBsYXlncm91bmQxJzAlBgNVBAsMHkRFTU8gT05MWSAtIE5PVCBGT1IgUFJP\nRFVDVElPTjEZMBcGA1UEAwwQcG9saWN5LWF1dGhvcml0eTBZMBMGByqGSM49AgEG\nCCqGSM49AwEHA0IABCHW7v6asLrYUp1MScsB0ApJsRLc9bgjvygLrpWmywvinb7/\nR+W0Z2hQ4J1kfiF6FX4f/tn55rh4yX98Nqh+HbujczBxMAwGA1UdEwEB/wQCMAAw\nDgYDVR0PAQH/BAQDAgCAMBYGA1UdJQEB/wQMMAoGCCsGAQUFBwMCMDkGA1UdHwQy\nMDAwLqAsoCqGKGh0dHA6Ly9jcmwuYTJhLXBsYXlncm91bmQuaW52YWxpZC9jYS5j\ncmwwCgYIKoZIzj0EAwIDRwAwRAIgDxvYr7VbcMxQvcFBPWBpB4ITZ5vXVnqsRotM\nLH9GJoMCIFAfb2cMU6nWMNo69vGLizmW72dZDTmbFun6nSNkS/nP\n-----END CERTIFICATE-----\n"
+          }
+        },
+        "policy": {
+          "body": {
+            "subject": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+            "owner": "owner-authority",
+            "org_id": "playground-org",
+            "scopes": [
+              "read:events"
+            ],
+            "version": 2,
+            "issued_at": "2026-11-24T17:48:06.656Z"
+          },
+          "owner_sig": "58oBXrz7Dj36qRhJenuE88j/7gP3Wzow2XZnFXbuz38Z1Qfao3I+gwMS1VHLREH2Fc7pPBquTqhyzdL9rGmfbg==",
+          "pa_sig": "sQ4MVFnDXrY4VKbuPYOg69iecOXYBMF+bKLDC3H5m2fJnnGPS8UX4WsPv3R74pui/HnOTSvLZ7sY53W3DqQCnQ==",
+          "content_hash": "dd5241a83dd90195e589075abe16760875ba0ae44e98a9ad3f87362d2ef7ac3b"
+        },
+        "policies": [
+          {
+            "body": {
+              "subject": "01a20eac-0e82-7128-a98e-8c7eab8f16cb",
+              "owner": "owner-authority",
+              "org_id": "playground-org",
+              "scopes": [
+                "read:events",
+                "write:events"
+              ],
+              "spawn_targets": [
+                "01a20eac-0e82-7fe8-b663-2d2b1cea8398"
+              ],
+              "version": 1,
+              "issued_at": "2026-11-24T17:48:06.656Z"
+            },
+            "owner_sig": "LJaTdn4WMCq463SgMV2Bpg3xil31ciG4Quh3ONcI4t6qPLbUEBotXyYN2uBYODwP4ncefM4wwpd9tBRU1LqtGA==",
+            "pa_sig": "Ix+pMKKkHfkB4TUgiGBbo5yfeTa+xL2i5grrzQqNMyQeV08DQU3/BD7+GJmmrPmjG5l+wulL60qfS2B4HN2m0A==",
+            "content_hash": "8b45cd7d3682d445d4345098b5e293b750d185f9feba528868ca2c60e45e3d97"
+          },
+          {
+            "body": {
+              "subject": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+              "owner": "owner-authority",
+              "org_id": "playground-org",
+              "scopes": [
+                "read:events"
+              ],
+              "spawn_targets": [],
+              "version": 1,
+              "issued_at": "2026-11-24T17:48:06.656Z"
+            },
+            "owner_sig": "JAIUiMWQ8MVdNiS3x0tIliBJgF6N2hJSWZqa1Wx4S0iVRTFNocs+5SZzXU/TWHRCf87FTQtIcwnrnDTBl8egwQ==",
+            "pa_sig": "4iAVAwU2hNI52JUXQEQIl78vvMgz25nS0kI7c5RjQF99lePxK3o45Jig3FVJeg0HZUYFHHfRqNRu97j3K+DvzA==",
+            "content_hash": "0cf65e05e7f802f0665ea1c1c446b4e769b6c56019588f6a8fa3fd979c46e4d0"
+          }
+        ],
+        "current_policy_version": 1,
+        "crl": {
+          "revoked": [],
+          "disabled": []
+        },
+        "audit": {
+          "entries": 4,
+          "head_hash": "8c8ff827b001776d298954eb93e53299d5bca39bfcbad19845739ffe5c73b22e",
+          "chain": [
+            {
+              "action": "issue_template",
+              "outcome": "ALLOWED",
+              "agent": "01a20eac-0e82-7128-a98e-8c7eab8f16cb",
+              "detail": "template attested and issued by the Registry",
+              "timestamp": "2026-11-24T17:48:06.656Z",
+              "previous_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+              "entry_hash": "e17610f8a72fa2842a00711b1ce48b8ffb76fcfe41f20dba3e3a3e2154aca0f3"
+            },
+            {
+              "action": "policy_update",
+              "outcome": "ALLOWED",
+              "agent": "01a20eac-0e82-7128-a98e-8c7eab8f16cb",
+              "detail": "dual-signed policy in force, version 1",
+              "timestamp": "2026-11-24T17:48:06.656Z",
+              "previous_hash": "e17610f8a72fa2842a00711b1ce48b8ffb76fcfe41f20dba3e3a3e2154aca0f3",
+              "entry_hash": "aa03e048e1d05613e1893754b650e949ef0e842012d413342b9354c19f078e93"
+            },
+            {
+              "spawning_agent_id": "01a20eac-0e82-7128-a98e-8c7eab8f16cb",
+              "child_template_id": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+              "requested_scopes": [
+                "read:events"
+              ],
+              "granted_scopes": [
+                "read:events"
+              ],
+              "spawn_nonce": "KL9WjlkCqUefpGDF4D6afg==",
+              "outcome": "ALLOWED",
+              "timestamp": "2026-11-24T17:48:06.656Z",
+              "previous_hash": "aa03e048e1d05613e1893754b650e949ef0e842012d413342b9354c19f078e93",
+              "entry_hash": "337440445d0d513a4c8764eea7e522cecc84f2bf723c450751096782adca277b"
+            },
+            {
+              "action": "policy_update",
+              "outcome": "ALLOWED",
+              "agent": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+              "detail": "dual-signed policy in force, version 1",
+              "timestamp": "2026-11-24T17:48:06.656Z",
+              "previous_hash": "337440445d0d513a4c8764eea7e522cecc84f2bf723c450751096782adca277b",
+              "entry_hash": "8c8ff827b001776d298954eb93e53299d5bca39bfcbad19845739ffe5c73b22e"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "DENY",
+        "error_code": "ERR_HOURS_INVALID",
+        "draft_section": "8.4"
+      }
+    },
+    {
+      "name": "HoursZone differs from AllowedHoursZone",
+      "section": "8.4",
+      "description": "The child's template carries AllowedHours in UTC; its policy in force carries Hours in America/Denver.",
+      "document": {
+        "chain": [
+          {
+            "role": "ca",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIICqDCCAk2gAwIBAgITELn2M8cTFvVQEiyd2tiLlTrDvDAKBggqhkjOPQQDAjB7\nMQswCQYDVQQGDAJVUzEhMB8GA1UECgwYUGhhbGFueEFJIEEyQSBQbGF5Z3JvdW5k\nMScwJQYDVQQLDB5ERU1PIE9OTFkgLSBOT1QgRk9SIFBST0RVQ1RJT04xIDAeBgNV\nBAMMF0EyQS1UcnVzdC1QbGF5Z3JvdW5kLUNBMB4XDTI2MTEyNDE3NDgwNloXDTI2\nMTEyNTE3NDgwNlowezELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBB\nMkEgUGxheWdyb3VuZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9E\nVUNUSU9OMSAwHgYDVQQDDBdBMkEtVHJ1c3QtUGxheWdyb3VuZC1DQTBZMBMGByqG\nSM49AgEGCCqGSM49AwEHA0IABG1ps5/MUltR1o3PtcrwVlni2s2Xl3M2FELBNdCM\nhYpG+KHTWo4g3R+rAktDaLX+UYFaSLXGY4AmLFliLeftPQqjga8wgawwEgYDVR0T\nAQH/BAgwBgEB/wIBADAOBgNVHQ8BAf8EBAMCAAYwgYUGA1UdHgEB/wR7MHmgdzBd\npFswWTELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBBMkEgUGxheWdy\nb3VuZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9EVUNUSU9OMAqC\nCC5pbnZhbGlkMAqBCC5pbnZhbGlkMAoGCCqGSM49BAMCA0kAMEYCIQCA9BaCIPDD\nEfVZR/qPKwNe3M2Mo+3kQFUpxhYPTjK4egIhAO4QNJnhpOEfnlu0G0P4WXhPqOyR\nWzb5aw//iF7x0tl1\n-----END CERTIFICATE-----\n",
+            "metadata": {
+              "subject": "A2A-Trust-Playground-CA"
+            }
+          },
+          {
+            "role": "agent",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIIEVDCCA/mgAwIBAgIUAP8sbbWZODl2Tz1fyhdC8rTcwG0wCgYIKoZIzj0EAwIw\nezELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBBMkEgUGxheWdyb3Vu\nZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9EVUNUSU9OMSAwHgYD\nVQQDDBdBMkEtVHJ1c3QtUGxheWdyb3VuZC1DQTAeFw0yNjExMjQxNzQ4MDZaFw0y\nNjExMjUxNzQ4MDZaMIGIMQswCQYDVQQGDAJVUzEhMB8GA1UECgwYUGhhbGFueEFJ\nIEEyQSBQbGF5Z3JvdW5kMScwJQYDVQQLDB5ERU1PIE9OTFkgLSBOT1QgRk9SIFBS\nT0RVQ1RJT04xLTArBgNVBAMMJDAxYTIwZWFjLTBlODItNzEyOC1hOThlLThjN2Vh\nYjhmMTZjYjBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABG6r7e16ugO6Ad0eOJrR\nDCxtCg8I+pwUnONIsU+hnpPxtRt2tfeZ1tr0vYcDcizNXlmH8WsdyrVI8ATPBKQg\nPz+jggJLMIICRzAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIAgDAWBgNVHSUB\nAf8EDDAKBggrBgEFBQcDAjA5BgNVHR8EMjAwMC6gLKAqhihodHRwOi8vY3JsLmEy\nYS1wbGF5Z3JvdW5kLmludmFsaWQvY2EuY3JsMFUGA1UdEQROMEyGSnNwaWZmZTov\nL2EyYS1wbGF5Z3JvdW5kLmludmFsaWQvYWdlbnQvMDFhMjBlYWMtMGU4Mi03MTI4\nLWE5OGUtOGM3ZWFiOGYxNmNiMIIBewYJKwYBBAGEkEABAQH/BIIBaXsiYWxsb3dl\nZF9zY29wZXMiOlsicmVhZDpldmVudHMiLCJ3cml0ZTpldmVudHMiXSwiY2FuX3Nw\nYXduIjpbIjAxYTIwZWFjLTBlODItN2ZlOC1iNjYzLTJkMmIxY2VhODM5OCJdLCJt\nYXhfY2hpbGRyZW4iOjEsIm9yZ19pZCI6InBsYXlncm91bmQtb3JnIiwib3duZXIi\nOiJvd25lci1hdXRob3JpdHkiLCJwZXJtaXR0ZWRfb3BlcmF0aW9ucyI6WyJzcGF3\nbiIsInJlYWQiLCJ3cml0ZSJdLCJwb2xpY3lfcmVmIjoicG9saWN5LXN0b3JlLzAx\nYTIwZWFjLTBlODItNzEyOC1hOThlLThjN2VhYjhmMTZjYi9jdXJyZW50Iiwic3Vi\namVjdCI6IjAxYTIwZWFjLTBlODItNzEyOC1hOThlLThjN2VhYjhmMTZjYiIsInR0\nbF9zZWNvbmRzIjo4NjQwMH0wCgYIKoZIzj0EAwIDSQAwRgIhAO8HzuD+zb9obGzb\nDXsub2AWJSVOtUlAnlDuYPftyfdJAiEA4ct0cKD6HND7/h4XbA1C/HHSXDU8+YrF\n8w1CPg0yLNQ=\n-----END CERTIFICATE-----\n",
+            "metadata": {
+              "agent_id": "01a20eac-0e82-7128-a98e-8c7eab8f16cb"
+            }
+          },
+          {
+            "role": "agent",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIIE/DCCBKKgAwIBAgITOGMFOCBtJ+gv7fj1LefdqeL82DAKBggqhkjOPQQDAjB7\nMQswCQYDVQQGDAJVUzEhMB8GA1UECgwYUGhhbGFueEFJIEEyQSBQbGF5Z3JvdW5k\nMScwJQYDVQQLDB5ERU1PIE9OTFkgLSBOT1QgRk9SIFBST0RVQ1RJT04xIDAeBgNV\nBAMMF0EyQS1UcnVzdC1QbGF5Z3JvdW5kLUNBMB4XDTI2MTEyNDE3NDgwNloXDTI2\nMTEyNTA1NDgwNlowgYgxCzAJBgNVBAYMAlVTMSEwHwYDVQQKDBhQaGFsYW54QUkg\nQTJBIFBsYXlncm91bmQxJzAlBgNVBAsMHkRFTU8gT05MWSAtIE5PVCBGT1IgUFJP\nRFVDVElPTjEtMCsGA1UEAwwkMDFhMjBlYWMtMGU4Mi03ZmU4LWI2NjMtMmQyYjFj\nZWE4Mzk4MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEe9U1ASV8j9kUvBUECKpg\nZ8WNzkSaFOscpRLMJBOZzzgiklgArzYd3T1lt27lo6rw4SjnJNrf1gVN57uIG/CX\n4KOCAvUwggLxMAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/BAQDAgCAMBYGA1UdJQEB\n/wQMMAoGCCsGAQUFBwMCMDkGA1UdHwQyMDAwLqAsoCqGKGh0dHA6Ly9jcmwuYTJh\nLXBsYXlncm91bmQuaW52YWxpZC9jYS5jcmwwVQYDVR0RBE4wTIZKc3BpZmZlOi8v\nYTJhLXBsYXlncm91bmQuaW52YWxpZC9hZ2VudC8wMWEyMGVhYy0wZTgyLTdmZTgt\nYjY2My0yZDJiMWNlYTgzOTgwggGGBgkrBgEEAYSQQAEBAf8EggF0eyJhbGxvd2Vk\nX2hvdXJzIjpbIk1PLFRVLFdFLFRILEZSLFNBLFNVIDAwOjAwLTAwOjAwIl0sImFs\nbG93ZWRfaG91cnNfem9uZSI6IlVUQyIsImFsbG93ZWRfc2NvcGVzIjpbInJlYWQ6\nZXZlbnRzIl0sImNhbl9zcGF3biI6W10sIm1heF9jaGlsZHJlbiI6MCwib3JnX2lk\nIjoicGxheWdyb3VuZC1vcmciLCJvd25lciI6Im93bmVyLWF1dGhvcml0eSIsInBl\ncm1pdHRlZF9vcGVyYXRpb25zIjpbInJlYWQiXSwicG9saWN5X3JlZiI6InBvbGlj\neS1zdG9yZS8wMWEyMGVhYy0wZTgyLTdmZTgtYjY2My0yZDJiMWNlYTgzOTgvY3Vy\ncmVudCIsInN1YmplY3QiOiIwMWEyMGVhYy0wZTgyLTdmZTgtYjY2My0yZDJiMWNl\nYTgzOTgiLCJ0dGxfc2Vjb25kcyI6NDMyMDB9MIGcBgkrBgEEAYSQQAIBAf8EgYt7\nInBhcmVudF9hZ2VudF9pZCI6IjAxYTIwZWFjLTBlODItNzEyOC1hOThlLThjN2Vh\nYjhmMTZjYiIsInNwYXduX25vbmNlIjoibCt5ZTU0VzI3a2tUZ2tOYmxuWmQrQT09\nIiwic3Bhd25lZF9hdCI6IjIwMjYtMTEtMjRUMTc6NDg6MDYuNjU2WiJ9MAoGCCqG\nSM49BAMCA0gAMEUCIQC4BVPBSjTZS6lyR+oGvV902jyvkHmONNNHmlsWW4ntHgIg\nDOr8SqO6aHe1oa06bSxhTb8L2oPEzxmtABBNHeDlf9Q=\n-----END CERTIFICATE-----\n",
+            "metadata": {
+              "agent_id": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+              "parent_agent_id": "01a20eac-0e82-7128-a98e-8c7eab8f16cb"
+            },
+            "requested_scopes": [
+              "read:events"
+            ]
+          }
+        ],
+        "authorities": {
+          "owner": {
+            "common_name": "owner-authority",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIICYzCCAgmgAwIBAgIUAL7aJaok4LxSqvzf1Udp18fLv2MwCgYIKoZIzj0EAwIw\nezELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBBMkEgUGxheWdyb3Vu\nZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9EVUNUSU9OMSAwHgYD\nVQQDDBdBMkEtVHJ1c3QtUGxheWdyb3VuZC1DQTAeFw0yNjExMjQxNzQ4MDZaFw0y\nNjExMjUxNzQ4MDZaMHMxCzAJBgNVBAYMAlVTMSEwHwYDVQQKDBhQaGFsYW54QUkg\nQTJBIFBsYXlncm91bmQxJzAlBgNVBAsMHkRFTU8gT05MWSAtIE5PVCBGT1IgUFJP\nRFVDVElPTjEYMBYGA1UEAwwPb3duZXItYXV0aG9yaXR5MFkwEwYHKoZIzj0CAQYI\nKoZIzj0DAQcDQgAE9YizYVhP/OhVYhy9wgTMioZ6LqDux1q47MQdsqDnyvNXy7ZM\n+vYoHZITN5gQP2+UaoAx7qWcvZiNyvh3Azfy1aNzMHEwDAYDVR0TAQH/BAIwADAO\nBgNVHQ8BAf8EBAMCAIAwFgYDVR0lAQH/BAwwCgYIKwYBBQUHAwIwOQYDVR0fBDIw\nMDAuoCygKoYoaHR0cDovL2NybC5hMmEtcGxheWdyb3VuZC5pbnZhbGlkL2NhLmNy\nbDAKBggqhkjOPQQDAgNIADBFAiEAr3xlOje6fQSXZCe4Wbnjig8h0BIkyp5jS5QM\nRs7q7i4CIBX4MI+V91ds4qwKF5CApVHGJ+DcB3OCMicpDQgipHfL\n-----END CERTIFICATE-----\n"
+          },
+          "pa": {
+            "common_name": "policy-authority",
+            "cert_pem": "-----BEGIN CERTIFICATE-----\nMIICYzCCAgqgAwIBAgIUAJEVsU3hwPjUOG1gm2uxuj+Jd0cwCgYIKoZIzj0EAwIw\nezELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBBMkEgUGxheWdyb3Vu\nZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9EVUNUSU9OMSAwHgYD\nVQQDDBdBMkEtVHJ1c3QtUGxheWdyb3VuZC1DQTAeFw0yNjExMjQxNzQ4MDZaFw0y\nNjExMjUxNzQ4MDZaMHQxCzAJBgNVBAYMAlVTMSEwHwYDVQQKDBhQaGFsYW54QUkg\nQTJBIFBsYXlncm91bmQxJzAlBgNVBAsMHkRFTU8gT05MWSAtIE5PVCBGT1IgUFJP\nRFVDVElPTjEZMBcGA1UEAwwQcG9saWN5LWF1dGhvcml0eTBZMBMGByqGSM49AgEG\nCCqGSM49AwEHA0IABCHW7v6asLrYUp1MScsB0ApJsRLc9bgjvygLrpWmywvinb7/\nR+W0Z2hQ4J1kfiF6FX4f/tn55rh4yX98Nqh+HbujczBxMAwGA1UdEwEB/wQCMAAw\nDgYDVR0PAQH/BAQDAgCAMBYGA1UdJQEB/wQMMAoGCCsGAQUFBwMCMDkGA1UdHwQy\nMDAwLqAsoCqGKGh0dHA6Ly9jcmwuYTJhLXBsYXlncm91bmQuaW52YWxpZC9jYS5j\ncmwwCgYIKoZIzj0EAwIDRwAwRAIgDxvYr7VbcMxQvcFBPWBpB4ITZ5vXVnqsRotM\nLH9GJoMCIFAfb2cMU6nWMNo69vGLizmW72dZDTmbFun6nSNkS/nP\n-----END CERTIFICATE-----\n"
+          }
+        },
+        "policy": {
+          "body": {
+            "subject": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+            "owner": "owner-authority",
+            "org_id": "playground-org",
+            "scopes": [
+              "read:events"
+            ],
+            "version": 2,
+            "issued_at": "2026-11-24T17:48:06.656Z"
+          },
+          "owner_sig": "58oBXrz7Dj36qRhJenuE88j/7gP3Wzow2XZnFXbuz38Z1Qfao3I+gwMS1VHLREH2Fc7pPBquTqhyzdL9rGmfbg==",
+          "pa_sig": "sQ4MVFnDXrY4VKbuPYOg69iecOXYBMF+bKLDC3H5m2fJnnGPS8UX4WsPv3R74pui/HnOTSvLZ7sY53W3DqQCnQ==",
+          "content_hash": "dd5241a83dd90195e589075abe16760875ba0ae44e98a9ad3f87362d2ef7ac3b"
+        },
+        "policies": [
+          {
+            "body": {
+              "subject": "01a20eac-0e82-7128-a98e-8c7eab8f16cb",
+              "owner": "owner-authority",
+              "org_id": "playground-org",
+              "scopes": [
+                "read:events",
+                "write:events"
+              ],
+              "spawn_targets": [
+                "01a20eac-0e82-7fe8-b663-2d2b1cea8398"
+              ],
+              "version": 1,
+              "issued_at": "2026-11-24T17:48:06.656Z"
+            },
+            "owner_sig": "LJaTdn4WMCq463SgMV2Bpg3xil31ciG4Quh3ONcI4t6qPLbUEBotXyYN2uBYODwP4ncefM4wwpd9tBRU1LqtGA==",
+            "pa_sig": "Ix+pMKKkHfkB4TUgiGBbo5yfeTa+xL2i5grrzQqNMyQeV08DQU3/BD7+GJmmrPmjG5l+wulL60qfS2B4HN2m0A==",
+            "content_hash": "8b45cd7d3682d445d4345098b5e293b750d185f9feba528868ca2c60e45e3d97"
+          },
+          {
+            "body": {
+              "subject": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+              "owner": "owner-authority",
+              "org_id": "playground-org",
+              "scopes": [
+                "read:events"
+              ],
+              "spawn_targets": [],
+              "version": 1,
+              "issued_at": "2026-11-24T17:48:06.656Z",
+              "hours": [
+                "MO,TU,WE,TH,FR,SA,SU 00:00-00:00"
+              ],
+              "hours_zone": "America/Denver"
+            },
+            "owner_sig": "Q4ZZu8hXYIq6DUr/RLjg7TEbMkCdV3OlUjlzx/TBd3727C6dt9ib+VqD3guKHY9oSoHDMNpZUyJQdwBLk9CyOg==",
+            "pa_sig": "dV7AGDLnOkmpKaVb9DMyVN+7v7K2MAKP3J2xDHw93j3d9sdwqCQhvvx7njTdXTuwtehCIAogCDncOM1NcxpPUQ==",
+            "content_hash": "a89161cc4848c0f0f371c50ae1ca40aeb3ee67abbdbee89296a6359b45ef1056"
+          }
+        ],
+        "current_policy_version": 1,
+        "crl": {
+          "revoked": [],
+          "disabled": [],
+          "certificates": [
+            {
+              "serial": "169cff8e52ecc10e83b36aee89eeb11b4d126c",
+              "revoked_at": "2026-11-24T17:48:06.656Z",
+              "reason": "superseded"
+            }
+          ]
+        },
+        "audit": {
+          "entries": 4,
+          "head_hash": "8c8ff827b001776d298954eb93e53299d5bca39bfcbad19845739ffe5c73b22e",
+          "chain": [
+            {
+              "action": "issue_template",
+              "outcome": "ALLOWED",
+              "agent": "01a20eac-0e82-7128-a98e-8c7eab8f16cb",
+              "detail": "template attested and issued by the Registry",
+              "timestamp": "2026-11-24T17:48:06.656Z",
+              "previous_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+              "entry_hash": "e17610f8a72fa2842a00711b1ce48b8ffb76fcfe41f20dba3e3a3e2154aca0f3"
+            },
+            {
+              "action": "policy_update",
+              "outcome": "ALLOWED",
+              "agent": "01a20eac-0e82-7128-a98e-8c7eab8f16cb",
+              "detail": "dual-signed policy in force, version 1",
+              "timestamp": "2026-11-24T17:48:06.656Z",
+              "previous_hash": "e17610f8a72fa2842a00711b1ce48b8ffb76fcfe41f20dba3e3a3e2154aca0f3",
+              "entry_hash": "aa03e048e1d05613e1893754b650e949ef0e842012d413342b9354c19f078e93"
+            },
+            {
+              "spawning_agent_id": "01a20eac-0e82-7128-a98e-8c7eab8f16cb",
+              "child_template_id": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+              "requested_scopes": [
+                "read:events"
+              ],
+              "granted_scopes": [
+                "read:events"
+              ],
+              "spawn_nonce": "KL9WjlkCqUefpGDF4D6afg==",
+              "outcome": "ALLOWED",
+              "timestamp": "2026-11-24T17:48:06.656Z",
+              "previous_hash": "aa03e048e1d05613e1893754b650e949ef0e842012d413342b9354c19f078e93",
+              "entry_hash": "337440445d0d513a4c8764eea7e522cecc84f2bf723c450751096782adca277b"
+            },
+            {
+              "action": "policy_update",
+              "outcome": "ALLOWED",
+              "agent": "01a20eac-0e82-7fe8-b663-2d2b1cea8398",
+              "detail": "dual-signed policy in force, version 1",
+              "timestamp": "2026-11-24T17:48:06.656Z",
+              "previous_hash": "337440445d0d513a4c8764eea7e522cecc84f2bf723c450751096782adca277b",
+              "entry_hash": "8c8ff827b001776d298954eb93e53299d5bca39bfcbad19845739ffe5c73b22e"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "DENY",
+        "error_code": "ERR_HOURS_ZONE_MISMATCH",
+        "draft_section": "8.4"
+      }
+    }
+  ]
+}

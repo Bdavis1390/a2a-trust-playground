@@ -1,0 +1,56 @@
+{
+  "draft": "draft-tonyai-a2a-trust-04",
+  "generated_at": "2026-11-24T17:48:06.656Z",
+  "note": "Signatures are randomized or verified, never compared: verify them. Certificates are PEM strings inside the JSON, and no private key is included. The agent certificates carry the critical Agent Template extension (1.3.6.1.4.1.67648.1) and, on a child, the critical Agent Spawn extension (1.3.6.1.4.1.67648.2), so openssl verify refuses them by design and openssl verify -ignore_critical accepts them. Validate as of generated_at.",
+  "description": "A signer certificate's revocation entry (serial, revoked_at, an RFC 5280 reason, and for a key compromise optionally the invalidity date) against a time of attestation; whether the attestation stands (§9.4).",
+  "time_of_attestation": "2026-11-24T17:48:06.000Z",
+  "cases": [
+    {
+      "name": "revoked after the attestation, not for key compromise",
+      "signer_revocation": {
+        "serial": "0a",
+        "revoked_at": "2026-11-24T18:18:06.000Z",
+        "reason": "superseded"
+      },
+      "attestation_stands": true
+    },
+    {
+      "name": "revoked before the attestation",
+      "signer_revocation": {
+        "serial": "0a",
+        "revoked_at": "2026-11-24T17:47:06.000Z",
+        "reason": "superseded"
+      },
+      "attestation_stands": false
+    },
+    {
+      "name": "key compromise, invalidity date after the attestation",
+      "signer_revocation": {
+        "serial": "0a",
+        "revoked_at": "2026-11-24T18:18:06.000Z",
+        "reason": "keyCompromise",
+        "invalidity_date": "2026-11-24T17:58:06.000Z"
+      },
+      "attestation_stands": true
+    },
+    {
+      "name": "key compromise, invalidity date at the attestation",
+      "signer_revocation": {
+        "serial": "0a",
+        "revoked_at": "2026-11-24T18:18:06.000Z",
+        "reason": "keyCompromise",
+        "invalidity_date": "2026-11-24T17:48:06.000Z"
+      },
+      "attestation_stands": false
+    },
+    {
+      "name": "key compromise with no invalidity date",
+      "signer_revocation": {
+        "serial": "0a",
+        "revoked_at": "2026-11-24T18:18:06.000Z",
+        "reason": "keyCompromise"
+      },
+      "attestation_stands": false
+    }
+  ]
+}

@@ -124,6 +124,7 @@ export async function issueRaw(d, node, { template = {}, spawn = undefined, ...o
     serialOctets: opts.serialOctets ?? null,
     revocationSource: opts.revocationSource ?? true,
     criticalExtensions: opts.criticalExtensions ?? true,
+    uris: opts.uris,
   });
   node.cert_pem = await toPem(cert);
   delete node.key_pem;

@@ -1,46 +1,60 @@
-# Test vectors — draft-tonyai-a2a-trust-03
+# Test vectors — draft-tonyai-a2a-trust-04
 
-Concrete artifacts for §16.3, produced by the playground's own code paths
-(`scripts/gen-vectors.mjs`). Each file's `document` is one complete chain
-document exactly as the page validates it, plus the exact JCS preimage of
-every signed or hashed object inside it, so a second implementer can check
-three things independently:
+Concrete artifacts for §16.3: "concrete examples of valid and invalid template
+chains". Produced by the playground's own code paths
+(`scripts/build-vectors.mjs`, written by `scripts/gen-vectors.mjs`), each
+checked as it is built: a vector whose outcome differs from the one it states
+stops the run.
 
-1. **Canonicalization** — your JCS of each `body` and extension must equal the
+## Forms
+
+- **Chain documents** (`01`–`07`). Each `document` is one complete chain
+  document exactly as the page validates it; `expected` is the verdict, and for a
+  refusal its code and the clause that governs it. A `relying_party` member, where
+  present, gives a setting the case needs: `signature_rows` are the rows of
+  Table 2 (§3.1) the relying party supports. `01` and `02` also carry the exact
+  JCS preimage of every signed or hashed object (`jcs_preimages`), and the
+  expected result of every stage.
+- **The time of attestation** (`08`). A signer's revocation entry against a
+  time of attestation, and whether the attestation stands (§9.4).
+- **Registry requests** (`09`). What the Registry must refuse (§12.1, §12.4).
+- **Delegated requests** (`10`). Each case presents a certificate, a Delegation
+  Token and a DPoP proof to the relying party the file configures; requests in one
+  case reach the same relying party in order (§10.6).
+
+## Use
+
+1. **Canonicalization:** your JCS of each `body` and extension must equal the
    `jcs_preimages` string byte for byte.
-2. **Signatures** — each `owner_sig` / `pa_sig` must verify under the named
-   authority certificate over that preimage, as ECDSA P-256 / SHA-256 with a
-   64-octet `r‖s` value. They will not byte-match anything you produce: ECDSA is
-   randomized.
-3. **The whole document** — your validator must reach the `expected` verdict.
+2. **Signatures:** verify each `owner_sig` and `pa_sig` under the named
+   authority certificate over that preimage, in the form Table 2 assigns to its key
+   type, or the WebAuthn form of §9.3 where the Owner certificate carries the key
+   purpose 1.3.6.1.4.1.67648.3. They will not byte-match anything you produce.
+3. **The verdict:** your validator must reach `expected`.
 
-**Paste it into the playground directly:** copy just the `document` object —
-not the file's other top-level keys — into the editor at
-https://phalanxaisec.com/a2a and press Validate. `description`, `note`,
-`jcs_preimages` and `expected` are vector metadata for an independent
-implementer, not part of the document schema (§3), so the playground refuses
-them as unknown fields if they are pasted in along with `document`.
+**The clock:** every certificate, policy, grant and token here is time-bound.
+Validate as of `generated_at`. Long after it, `ERR_CERT_EXPIRED` is the correct
+verdict, not a defect in the vector; a validator tested against `expected` should
+take an injectable clock. A time-window vector names its window relative to the
+day `generated_at` falls on.
 
-**The clock:** every certificate, grant and policy here is time-bound, same as
-in any real chain. Validate as of `generated_at`, not whenever you happen to
-be reading this — well after `generated_at` plus the shortest TTL involved,
-`ERR_CERT_EXPIRED` (or `ERR_GRANT_EXPIRED`) is the CORRECT verdict, not a
-defect in the vector. The playground's own clock is real time and cannot be
-pinned from the UI, so a vector pasted in long after `generated_at` is
-expected to read as expired there; an independent validator being tested
-against `expected` should accept an injectable clock, the way this
-repository's own round-trip harness and unit tests do.
+**Paste into the playground:** copy just a `document` object into the editor
+and press Validate. The other members are vector metadata, not part of the
+document schema (§3), and are refused as unknown fields if pasted with it.
 
-| file | what |
+| file | vectors |
 |---|---|
-| `01-single-organization.json` | Registry, root orchestrator, child, dual-signed policy. PASS. |
-| `02-cross-organization-grant.json` | Same, with the child under `partner-org` and a §13.2 grant. PASS. |
+| `01-single-organization.json` | One Registry, a root orchestrator, one child spawned from it, and a dual-signed policy narrowing the child within its ceiling. |
+| `02-cross-organization-grant.json` | The same chain with the child re-issued under partner-org and a grant from partner-org to playground-org (§13.2), signed by the grantor's Owner and Policy Authority. |
+| `03-certificate-profile.json` | a -03 certificate is refused (ERR_UNKNOWN_CRITICAL_EXT); SPIFFE ID missing (ERR_SPIFFE_ID); SPIFFE ID duplicated (ERR_SPIFFE_ID); SPIFFE ID in another trust domain (ERR_SPIFFE_ID); SPIFFE ID naming another agent (ERR_SPIFFE_ID_MISMATCH) |
+| `04-time-windows.json` | inside its hours (PASS); a call outside its hours (ERR_OUTSIDE_HOURS); a lowercase weekday (ERR_HOURS_INVALID); HoursZone differs from AllowedHoursZone (ERR_HOURS_ZONE_MISMATCH) |
+| `05-signers-and-rules.json` | an RSA signer at a relying party with RSA turned off (ERR_SIGNATURE_ALGORITHM); an attestation the current rules refuse (ERR_NOT_GRANDFATHERED); the same document under the earlier rules (PASS); a DELETED template's certificate (ERR_AGENT_REVOKED) |
+| `06-encoding.json` | an integer above 2^53 - 1 (ERR_INTEGER_RANGE); IssuedAt too far in the future (ERR_POLICY_EXPIRED); policy version 0 is accepted (PASS) |
+| `07-webauthn-owner.json` | a WebAuthn-form Owner signature (PASS); a duplicate member in clientDataJSON (ERR_DUPLICATE_MEMBER); a Table 2 signature under a WebAuthn Owner certificate (ERR_WEBAUTHN_SIG) |
+| `08-time-of-attestation.json` | revoked after the attestation, not for key compromise; revoked before the attestation; key compromise, invalidity date after the attestation; key compromise, invalidity date at the attestation; key compromise with no invalidity date |
+| `09-registry.json` | a new template with a DELETED Subject; a certificate for a DELETED template's last key; a renewal from an attestation the current rules refuse |
+| `10-delegated-requests.json` | a valid bound token; a token presented by a different agent; a replayed proof; alg none; a token outliving its certificate |
 
-No private key is included; none is needed to verify. The certificates are
-carried as PEM strings inside the JSON. Both profile extensions are critical, so
-`openssl verify` refuses every agent certificate here — by design (§8.2) — and
-`openssl verify -ignore_critical` accepts them.
-
-Generated 2026-09-04T17:48:20.818Z. Regenerate with `node scripts/gen-vectors.mjs`;
-every run mints fresh keys, so the files change on every run and are checked in
-as a snapshot, not as a fixed point.
+No private key is included; none is needed to verify. Generated 2026-11-24T17:48:06.656Z.
+Every run mints fresh keys, so the files change on every run and are checked in as
+a snapshot, not as a fixed point.

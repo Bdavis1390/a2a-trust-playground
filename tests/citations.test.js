@@ -144,6 +144,12 @@ describeIfDraft('every cited clause exists in the draft', () => {
     ERR_TEMPLATE_SIGNATURE: 'Dual Attestation',
     ERR_SPAWN_STALE: 'Replay Attacks',
     ERR_INTERNAL: 'Fail Closed',
+    ERR_DELEGATION_IDENTITY: 'Delegated Requests',
+    ERR_DELEGATION_POSSESSION: 'Delegated Requests',
+    ERR_DELEGATION_TOKEN: 'Delegated Requests',
+    ERR_DELEGATION_BINDING: 'Delegated Requests',
+    ERR_DELEGATION_ACTOR: 'Delegated Requests',
+    ERR_DELEGATION_LIFETIME: 'Delegated Requests',
   };
 
   it('every code with a section has a pinned meaning', () => {

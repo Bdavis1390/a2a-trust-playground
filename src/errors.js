@@ -132,6 +132,15 @@ const SPECS = [
   ['ERR_DELETED_REUSE',        '12.4', 0, 'a DELETED template\'s Subject and last key are never reused'],
   ['ERR_HOURS_EXCEED_TEMPLATE','8.3',  0, 'the policy states Hours outside the template\'s AllowedHours'],
 
+  // ── §10.6 — a delegated request, checked by the relying party it reaches.
+  //    Not a stage of the chain walk: each code names its check.
+  ['ERR_DELEGATION_IDENTITY',  '10.6', 0, 'check 1: the presenting agent\'s certificate is not valid'],
+  ['ERR_DELEGATION_POSSESSION','10.6', 0, 'check 2: possession of the certificate\'s key is not proven on this request'],
+  ['ERR_DELEGATION_TOKEN',     '10.6', 0, 'check 3: the token itself does not validate'],
+  ['ERR_DELEGATION_BINDING',   '10.6', 0, 'check 4: the token is not bound to this certificate'],
+  ['ERR_DELEGATION_ACTOR',     '10.6', 0, 'check 5: the token\'s acting party is not this certificate\'s agent'],
+  ['ERR_DELEGATION_LIFETIME',  '10.6', 0, 'check 6: the token outlives the certificate'],
+
   // ── Fail-closed catch-all (§15.1)
   ['ERR_INTERNAL',             '15.1', 0, 'validation could not complete — failing closed'],
 ];

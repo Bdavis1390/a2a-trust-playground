@@ -300,6 +300,29 @@ ok('no back link — the tool opens in its own tab', await page.evaluate(() => d
 ok('every link is http(s) or a same-file anchor', await page.evaluate(() => [...document.querySelectorAll('a[href]')].every((a) => /^(https?:|#)/.test(a.getAttribute('href')))));
 
 // ── Layout ────────────────────────────────────────────────────────────────
+section('delegated request — §10.6, six checks');
+await click('Reset Certs');
+const delegation = () => page.evaluate(() => ({
+  verdict: document.querySelector('#delegation-result .d-verdict')?.textContent ?? '',
+  rows: [...document.querySelectorAll('#delegation-result .d-row')].map((r) => [...r.children].map((c) => c.textContent).slice(0, 3).join(' ')),
+}));
+await click('A bound token passes');
+let dr = await delegation();
+ok('a bound token passes all six checks', /^ACCEPTED/.test(dr.verdict) && dr.rows.filter((r) => r.endsWith('PASS')).length === 6, dr.verdict);
+ok('  and names the page clock', /\(page clock\)$/.test(dr.verdict));
+for (const [label, check, code] of [
+  ["Child presents its parent's token", 4, 'ERR_DELEGATION_BINDING'],
+  ['Replay the proof', 2, 'ERR_DELEGATION_POSSESSION'],
+  ['Renew with a new key, keep the old token', 4, 'ERR_DELEGATION_BINDING'],
+]) {
+  await click(label);
+  dr = await delegation();
+  ok(`refused: ${label} → ${code}, §10.6 check ${check}`, dr.verdict.startsWith(`REFUSED · ${code} · §10.6`), dr.verdict);
+  ok(`  ${label} → the checks before ${check} pass, ${check} is the DENY`,
+    dr.rows.slice(0, check - 1).every((r) => r.endsWith('PASS')) && dr.rows[check - 1].endsWith('DENY'), dr.rows.join(' | '));
+}
+ok('the delegated request leaves the document untouched', (await doc()).chain.length === 3);
+
 section('layout');
 for (const width of [1600, 1280, 1024, 820, 640]) {
   await page.setViewportSize({ width, height: 1000 });

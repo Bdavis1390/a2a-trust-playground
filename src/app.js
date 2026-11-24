@@ -26,13 +26,15 @@
 
 import { buildDefaultDocument, seedAuditChain, PARENT_TTL_SECONDS } from './defaults.js';
 import { Registry, newAgentId, newNonce, derToPem, FRESHNESS_WINDOW_MS } from './mint.js';
-import { KEY_USAGE } from './x509.js';
+import { KEY_USAGE, spiffeIdOf, parseCertificate as parseCert } from './x509.js';
 import { signEnvelope, privateKeyFromPem, contentHash } from './crypto-sign.js';
 import {
   childOf, parentOf, templateOf, spawnOf, inForceOf, setInForcePolicy, dropInForcePolicy, reissueThroughRegistry,
   issueRaw, resignPolicy, spawnAcrossOrganizations, issueSecondChildWithNonce,
 } from './scenarios.js';
 import { describeCertificate } from './x509-explain.js';
+import { DelegationLayer, RelyingParty, dpopProof, CHECK_NAMES, CHECK_OF_CODE, RP_AUDIENCE, DELEGATION_ISSUER } from './delegation.js';
+
 import { runPipeline, NOT_APPLICABLE, DRAFT } from './pipeline.js';
 import { parseDocument } from './validate-input.js';
 import { DenyError } from './errors.js';
@@ -1209,6 +1211,103 @@ function button(label, cls, tag, onClick) {
   return b;
 }
 
+// ── §10.6 Delegated request ─────────────────────────────────────────────────
+
+/**
+ * Each scenario: the document's parent and child, a stand-in delegation layer
+ * that registers both, a relying party trusting the document's anchor and CRL,
+ * and one request. Nothing in the document changes.
+ */
+const DELEGATION_SCENARIOS = [
+  { label: 'A bound token passes', cls: 'ok', tag: '§10.6 · checks 1–6 pass', run: async (s) => {
+      const token = await s.token(s.parent);
+      return s.present(s.parent, token, await s.proof(s.parent, token));
+    } },
+  { label: 'Child presents its parent\'s token', cls: 'danger', tag: '§10.6 · check 4', run: async (s) => {
+      const token = await s.token(s.parent);
+      return s.present(s.child, token, await s.proof(s.child, token));
+    } },
+  { label: 'Replay the proof', cls: 'danger', tag: '§10.6 · check 2', run: async (s) => {
+      const token = await s.token(s.parent);
+      const proof = await s.proof(s.parent, token);
+      await s.present(s.parent, token, proof);
+      return s.present(s.parent, token, proof);
+    } },
+  { label: 'Renew with a new key, keep the old token', cls: 'danger', tag: '§10.6 · check 4', run: async (s) => {
+      const token = await s.token(s.parent);
+      const renewed = structuredClone(s.doc);
+      await reissueThroughRegistry(renewed, parentOf(renewed), {}, { now: s.now });
+      const rp = s.relyingParty(renewed);
+      const p = await s.agent(parentOf(renewed));
+      return s.present(p, token, await s.proof(p, token), rp);
+    } },
+];
+
+async function delegationSetup(doc) {
+  const now = new Date();
+  const layer = await DelegationLayer.create();
+  const agent = async (node) => ({ id: node.metadata.agent_id, certPem: node.cert_pem, signingKey: await privateKeyFromPem(node.key_pem) });
+  const parent = await agent(parentOf(doc));
+  const child = await agent(childOf(doc));
+  for (const a of [parent, child]) {
+    layer.register(`client:${a.id}`, a.id);
+    layer.register(spiffeIdOf(parseCert(a.certPem)), a.id);
+  }
+  const relyingParty = (d) => new RelyingParty({
+    caPem: d.chain.find((n) => n.role === 'ca').cert_pem, crl: d.crl ?? { revoked: [], disabled: [] },
+    issuers: { [DELEGATION_ISSUER]: layer.relyingPartyConfig() }, startedAt: new Date(now.getTime() - 1000),
+    policies: new Map((d.policies ?? []).map((p) => [p.body?.subject, p.body])),
+  });
+  const rp = relyingParty(doc);
+  const htu = `${RP_AUDIENCE}/events`;
+  return {
+    doc, now, parent, child, agent, relyingParty,
+    token: (a) => layer.issueToken({ person: 'person-1', certPem: a.certPem, clientId: `client:${a.id}`, now }),
+    proof: (a, token) => dpopProof({ signingKey: a.signingKey, certPem: a.certPem, htm: 'GET', htu, token, now }),
+    present: (a, token, proof, party = rp) => party.validate({ certPem: a.certPem, token, proof, htm: 'GET', htu, now }),
+  };
+}
+
+function renderDelegationControls() {
+  const box = $('controls-delegation');
+  box.replaceChildren(...DELEGATION_SCENARIOS.map((s) => button(s.label, s.cls, s.tag, () => runDelegation(s))));
+}
+
+async function runDelegation(scenario) {
+  const out = $('delegation-result');
+  out.replaceChildren();
+  let doc;
+  try { doc = readDocument(); } catch {
+    out.appendChild(el('div', 'd-verdict d-deny', 'the document above does not parse — fix it or press Reset Certs'));
+    return;
+  }
+  let result = null;
+  let refusal = null;
+  try {
+    result = await scenario.run(await delegationSetup(doc));
+  } catch (e) {
+    refusal = e instanceof DenyError ? e : new DenyError('ERR_INTERNAL', 'the request could not be evaluated');
+  }
+  const passed = result ? result.checks : (refusal.checks ?? []);
+  const failedAt = refusal ? CHECK_OF_CODE[refusal.code] : null;
+  for (let n = 1; n <= 6; n++) {
+    const row = el('div', 'd-row');
+    const pass = passed.find((c) => c.n === n);
+    const [cls, word, detail] = pass ? ['d-pass', 'PASS', pass.detail]
+      : n === failedAt ? ['d-deny', 'DENY', refusal.detail] : ['d-skip', '—', 'not reached'];
+    row.append(el('span', cls, `check ${n}`), el('span', cls, CHECK_NAMES[n]), el('span', cls, word), el('span', cls, detail));
+    out.appendChild(row);
+  }
+  if (refusal && !failedAt) {
+    const row = el('div', 'd-row');
+    row.append(el('span', 'd-deny', 'action'), el('span', 'd-deny', '—'), el('span', 'd-deny', 'DENY'), el('span', 'd-deny', refusal.detail || refusal.title));
+    out.appendChild(row);
+  }
+  out.appendChild(el('div', `d-verdict ${refusal ? 'd-deny' : 'd-pass'}`, refusal
+    ? `REFUSED · ${refusal.code} · §${refusal.section} · ${new Date().toISOString()} (page clock)`
+    : `ACCEPTED · request for ${result.person} by ${result.agentId} · ${new Date().toISOString()} (page clock)`));
+}
+
 /** Disable every control while an async action is in flight. */
 function setBusy(busy) {
   for (const b of document.querySelectorAll('.admin-btn')) b.disabled = busy;
@@ -1293,6 +1392,8 @@ function buildControls() {
 
   $('controls-validate').replaceChildren(
     button('Validate', 'primary', 'run all nine checks over the document as it stands', verify));
+
+  renderDelegationControls();
 
   const box = $('controls-phases');
   box.replaceChildren();

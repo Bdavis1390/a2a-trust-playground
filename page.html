@@ -192,6 +192,19 @@ html,body{min-height:100%;background:var(--bg);color:var(--text);
 .phase-ask{font-size:11px;color:var(--text-dim)}
 .phase-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(206px,1fr));
   gap:7px;padding:9px 11px}
+.delegation-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(206px,1fr));
+  gap:7px;padding:9px 0}
+#delegation-result{font-family:var(--mono);font-size:12px;line-height:1.6}
+#delegation-result .d-verdict{font-weight:800;letter-spacing:.04em;margin:6px 0}
+#delegation-result .d-row{display:grid;grid-template-columns:70px 90px 56px 1fr;gap:10px}
+#delegation-result .d-row>:last-child{min-width:0;overflow-wrap:anywhere}
+@media (max-width:600px){
+  #delegation-result .d-row{grid-template-columns:62px 1fr 48px;gap:2px 8px;margin-bottom:6px}
+  #delegation-result .d-row>:last-child{grid-column:1/-1;padding-left:12px}
+}
+#delegation-result .d-pass{color:var(--green-text)}
+#delegation-result .d-deny{color:var(--red-text)}
+#delegation-result .d-skip{color:var(--text-dim)}
 .k-ok{color:var(--green-text);font-weight:700}
 .k-warn{color:var(--amber-text);font-weight:700}
 .k-no{color:var(--red-text);font-weight:700}
@@ -655,6 +668,17 @@ footer a{-webkit-text-fill-color:var(--accent);color:var(--accent);
         issued, the document stays untouched</li>
     </ul>
     <div id="controls-phases"></div>
+  </div>
+
+  <div class="panel" id="delegation-panel">
+    <div class="panel-title"><span>DELEGATED REQUEST — IDENTITY AT EVERY HOP</span>
+      <span class="hint">&sect;10.6: six checks, in order</span></div>
+    <p class="section-lede">A stand-in delegation layer issues a token for a person, bound to one
+      agent&rsquo;s certificate key. The agent presents it with a DPoP proof signed by that key, and
+      the relying party runs the six checks of &sect;10.6. A token cannot move from one agent to another,
+      parent to child included. Uses the agents of the document above; nothing in it changes.</p>
+    <div id="controls-delegation" class="delegation-grid"></div>
+    <div id="delegation-result" aria-live="polite"></div>
   </div>
 
   <div class="panel" id="reference">

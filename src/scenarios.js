@@ -73,6 +73,9 @@ export async function reissueThroughRegistry(d, node, changes = {}, { now = new 
     : await registry.issue(attested, { now });
   node.cert_pem = issued.cert_pem;
   node.key_pem = issued.key_pem;
+  // §12.1, §14.4 — the prior certificate's revocation is published where
+  // relying parties look: the document's CRL.
+  d.crl = { ...(d.crl ?? {}), certificates: structuredClone(registry.certificateRevocations) };
   return issued;
 }
 

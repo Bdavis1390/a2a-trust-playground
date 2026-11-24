@@ -41,7 +41,7 @@ import { parseCertificate, subjectCN, spkiHex } from './x509.js';
  * by the Registry in Check 2 of §10.1. The page plays the Registry, so it
  * consults that list here; the refusal says which of the two it was.
  */
-export function assertNotRevoked({ agentId, crl }) {
+export function assertNotRevoked({ agentId, crl, serial = null }) {
   // Fail closed: an unreadable CRL is not an empty CRL.
   if (crl === null || typeof crl !== 'object' || Array.isArray(crl)) {
     throw new DenyError('ERR_AGENT_REVOKED', 'revocation list is unreadable — failing closed');
@@ -53,6 +53,14 @@ export function assertNotRevoked({ agentId, crl }) {
   }
   if (revoked.includes(agentId)) {
     throw new DenyError('ERR_AGENT_REVOKED', 'certificate is on the revocation list');
+  }
+  // §12.1, §14 — one certificate of an identity, by serial: a prior version,
+  // or a certificate issued under an attestation the current rules refuse.
+  for (const entry of validateCertificateRevocations(crl.certificates ?? [])) {
+    if (serial !== null && entry.serial === serial) {
+      throw new DenyError('ERR_AGENT_REVOKED',
+        `certificate serial ${serial} was revoked (${entry.reason}) at ${entry.revoked_at}`);
+    }
   }
   if (disabled.includes(agentId)) {
     throw new DenyError('ERR_AGENT_DISABLED',
@@ -67,25 +75,24 @@ export const SIGNER_REVOCATION_REASONS = Object.freeze([
   'unspecified', 'keyCompromise', 'cACompromise', 'affiliationChanged', 'superseded',
   'cessationOfOperation', 'certificateHold', 'privilegeWithdrawn', 'aACompromise',
 ]);
-const SIGNER_ENTRY_FIELDS = ['serial', 'revoked_at', 'reason'];
+const REVOCATION_ENTRY_FIELDS = ['serial', 'revoked_at', 'reason'];
 const SERIAL_HEX = /^(?:[0-9a-f]{2}){1,20}$/;
 
 /**
- * The revocation entries for Owner and Policy Authority certificates: each
- * names a certificate by serial, the time it was revoked, an RFC 5280 reason,
- * and, for a key compromise, optionally the invalidity date (RFC 5280
- * §5.3.2). Fail closed: an unreadable list is not an empty list.
+ * Entries naming certificates by serial (lowercase hex of the DER content
+ * octets), the time each was revoked and an RFC 5280 reason; a signer entry
+ * may also carry the invalidity date (RFC 5280 §5.3.2). Fail closed: an
+ * unreadable list is not an empty list.
  */
-export function validateSignerList(list) {
-  const unreadable = (why) => new DenyError('ERR_SIGNER_REVOKED',
-    `the signer revocation list is unreadable — failing closed: ${why}`);
+function validateRevocationEntries(list, { code, label, invalidityDate }) {
+  const unreadable = (why) => new DenyError(code, `the ${label} is unreadable — failing closed: ${why}`);
   if (!Array.isArray(list)) throw unreadable('it is not an array');
   for (const entry of list) {
     if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) throw unreadable('an entry is not an object');
     const keys = Object.keys(entry);
-    if (SIGNER_ENTRY_FIELDS.some((k) => !keys.includes(k))
-        || keys.some((k) => !SIGNER_ENTRY_FIELDS.includes(k) && k !== 'invalidity_date')) {
-      throw unreadable('an entry carries other than serial, revoked_at, reason and an optional invalidity_date');
+    if (REVOCATION_ENTRY_FIELDS.some((k) => !keys.includes(k))
+        || keys.some((k) => !REVOCATION_ENTRY_FIELDS.includes(k) && !(invalidityDate && k === 'invalidity_date'))) {
+      throw unreadable(`an entry carries other than serial, revoked_at, reason${invalidityDate ? ' and an optional invalidity_date' : ''}`);
     }
     if (typeof entry.serial !== 'string' || !SERIAL_HEX.test(entry.serial)) throw unreadable('a serial is not lowercase hex');
     if (!SIGNER_REVOCATION_REASONS.includes(entry.reason)) throw unreadable('a reason is not an RFC 5280 CRLReason');
@@ -95,6 +102,16 @@ export function validateSignerList(list) {
     } catch (e) { throw unreadable(e.detail || 'a time is not an RFC 3339 instant'); }
   }
   return list;
+}
+
+/** §9.4 — the revocation entries for Owner and Policy Authority certificates (crl.signers). */
+export function validateSignerList(list) {
+  return validateRevocationEntries(list, { code: 'ERR_SIGNER_REVOKED', label: 'signer revocation list', invalidityDate: true });
+}
+
+/** §12.1, §14 — the revocation entries for single agent certificates (crl.certificates). */
+export function validateCertificateRevocations(list) {
+  return validateRevocationEntries(list, { code: 'ERR_AGENT_REVOKED', label: 'certificate revocation list', invalidityDate: false });
 }
 
 /**

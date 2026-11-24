@@ -247,7 +247,7 @@ export async function runPipeline({ document, now = new Date(), version = '1.0.0
       record(stages, 2, '7', 'PASS',
         `${label}: certificate verifies to the anchor; template${r.spawn ? ' and spawn provenance' : ''} attested by the CA`, label);
 
-      assertNotRevoked({ agentId: meta.agent_id, crl });
+      assertNotRevoked({ agentId: meta.agent_id, crl, serial: serialHex(r.cert) });
       record(stages, 3, '14', 'PASS', `${label}: not revoked, not DISABLED at the Registry`, label);
     };
 

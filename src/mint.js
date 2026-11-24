@@ -57,7 +57,9 @@ import {
 import {
   validateTimestamp, validateNonce, validateScopeSet, assertFlatObject, FRESHNESS_WINDOW_MS,
 } from './validate-input.js';
-import { validateGrant, validateSignerList, assertSignerNotRevoked } from './bounds.js';
+import {
+  validateGrant, validateSignerList, validateCertificateRevocations, assertSignerNotRevoked,
+} from './bounds.js';
 import {
   assertEnvelope, assertFieldGuard, assertRequiredFields, assertWithinTemplateBounds,
 } from './policy.js';
@@ -375,6 +377,23 @@ export class Registry {
     this.attestations = new Map();
     /** §9.4 — revocation entries for the Owner and Policy Authority certificates (crl.signers). */
     this.signerRevocations = [];
+    /** §12.1 — subject → the serial and notAfter of the certificate this Registry last issued for it. */
+    this.issued = new Map();
+    /** §12.1, §14 — revocation entries for single agent certificates, by serial (crl.certificates). */
+    this.certificateRevocations = [];
+  }
+
+  /**
+   * §12.1 — revoke one certificate by serial, so that one identity never has
+   * two valid certificates. Published by the page into crl.certificates.
+   */
+  async revokeCertificate({ serial, subject, reason, now }) {
+    if (this.certificateRevocations.some((e) => e.serial === serial)) return;
+    this.certificateRevocations.push({ serial, revoked_at: now.toISOString(), reason });
+    await this.audit.append({
+      action: 'revoke_certificate', outcome: 'ALLOWED', agent: subject,
+      detail: `certificate ${serial} revoked (${reason})`,
+    }, now);
   }
 
   /** The key a signed template is remembered by: the hash of its body and both signatures. */
@@ -481,6 +500,14 @@ export class Registry {
     }
     const registry = new Registry({ commonName: ca.common_name, ca, authorities, now });
     registry.signerRevocations = validateSignerList(structuredClone(doc.crl?.signers ?? []));
+    registry.certificateRevocations = validateCertificateRevocations(structuredClone(doc.crl?.certificates ?? []));
+    // §12.1 — what this Registry issued, read back from the chain it stored,
+    // so a new certificate for a Subject revokes the one already there.
+    for (const node of doc.chain ?? []) {
+      if (node?.role !== 'agent' || !node.cert_pem) continue;
+      const cert = parseCertificate(node.cert_pem);
+      registry.issued.set(subjectCN(cert), { serial: serialHex(cert), notAfter: cert.notAfter.value });
+    }
     const policies = doc.policies ?? [];
     if (!Array.isArray(policies)) {
       throw new DenyError('ERR_SCHEMA_VIOLATION', 'policies must be an array of §3.1 envelopes');
@@ -579,6 +606,13 @@ export class Registry {
       notBefore: now, notAfter, template: body, spawn,
     });
     this.live.set(body.subject, notAfter);
+    // §12.1 — "The Registry MUST revoke the prior certificate when it issues
+    // the new one": a new version or a renewal, the identity keeps one.
+    const prior = this.issued.get(body.subject);
+    if (prior && prior.notAfter > now) {
+      await this.revokeCertificate({ serial: prior.serial, subject: body.subject, reason: 'superseded', now });
+    }
+    this.issued.set(body.subject, { serial: serialHex(cert), notAfter });
     if (record) {
       await this.audit.append({
         action: 'issue_template', outcome: 'ALLOWED', agent: body.subject,

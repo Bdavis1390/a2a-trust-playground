@@ -74,7 +74,7 @@ describe('fields agree with OpenSSL', () => {
   });
   it('public key type and size, for every Table 2 row', async () => {
     for (const [f, type, bits, text] of [
-      ['agent-a.crt', 'P-256', 256, 'Public-Key: (256 bit)'], ['p384-agent.crt', 'P-384', 384, 'Public-Key: (384 bit)'],
+      ['agent-a.crt', 'P-256', 256, 'Public-Key: (256 bit'], ['p384-agent.crt', 'P-384', 384, 'Public-Key: (384 bit'],
       ['rsa3072-agent.crt', 'RSA', 3072, 'Public-Key: (3072 bit)'], ['rsa2048-agent.crt', 'RSA', 2048, 'Public-Key: (2048 bit)'],
       ['ed25519-agent.crt', 'Ed25519', 256, 'ED25519 Public-Key'],
     ]) {

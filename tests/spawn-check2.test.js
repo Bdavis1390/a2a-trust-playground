@@ -76,3 +76,23 @@ describe('§10.1 Check 2 — a Registry rebuilt from the document reads the docu
     }
   });
 });
+
+describe('§15.1, §14.1 — a revoked spawning agent cannot spawn', () => {
+  let now;
+  beforeAll(() => { now = new Date(); });
+  it('the Registry refuses a spawn from a parent revoked as an identity', async () => {
+    const childId = newAgentId();
+    const { registry, parent } = await registryWithParent(now, childId);
+    registry.revokedSubjects.add(parent.subject);
+    const e = await registry.spawn({ attested: await registry.attest(templateFor({ subject: childId, scopes: ['read:events'] })), parent, now }).catch((x) => x);
+    expect(e).toMatchObject({ code: 'ERR_AGENT_REVOKED' });
+    expect(e.detail).toMatch(/spawning agent/);
+  });
+  it('the Registry refuses a spawn from a parent whose certificate it revoked', async () => {
+    const childId = newAgentId();
+    const { registry, parent } = await registryWithParent(now, childId);
+    await registry.revokeCertificate({ serial: registry.issued.get(parent.subject).serial, subject: parent.subject, reason: 'keyCompromise', now });
+    await expect(registry.spawn({ attested: await registry.attest(templateFor({ subject: childId, scopes: ['read:events'] })), parent, now }))
+      .rejects.toMatchObject({ code: 'ERR_AGENT_REVOKED' });
+  });
+});

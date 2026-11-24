@@ -984,6 +984,15 @@ export class Registry {
       // of its policy in force, against this Registry's clock.
       assertWithinHours({ template: parentTemplate, policy: this.policyInForce(parentTemplate.policy_ref), now });
 
+      // The spawning agent itself: a revoked certificate acts for nothing
+      // (§15.1: "Certificate expired or revoked" is a DENY; §14.1).
+      const parentIssued = this.issued.get(parentTemplate.subject);
+      if (this.revokedSubjects.has(parentTemplate.subject)
+          || (parentIssued && this.certificateRevocations.some((e) => e.serial === parentIssued.serial))) {
+        throw new DenyError('ERR_AGENT_REVOKED',
+          `the spawning agent ${parentTemplate.subject.slice(0, 8)}… is revoked — its certificate authorizes no spawn`);
+      }
+
       // Step 1 — §10.1 Check 1, from the parent's certificate, never from the request.
       assertCanSpawn(parentTemplate, body.subject);
 

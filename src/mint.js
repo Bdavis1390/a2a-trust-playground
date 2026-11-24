@@ -55,7 +55,7 @@ import {
 } from './crypto-sign.js';
 import {
   TEMPLATE_EXT_OID, SPAWN_EXT_OID, assertTemplateMembers, parseCertificate, subjectCN, OID, KEY_USAGE,
-  MAX_SERIAL_OCTETS, TRUST_DOMAIN, validateCertificate, serialHex,
+  MAX_SERIAL_OCTETS, TRUST_DOMAIN, validateCertificate, serialHex, parseSpawnExtension,
 } from './x509.js';
 import {
   validateTimestamp, validateNonce, validateScopeSet, assertFlatObject, FRESHNESS_WINDOW_MS,
@@ -625,9 +625,11 @@ export class Registry {
    * Rebuild a Registry from a document that carries its keys, so the page can
    * re-issue under the anchor the document already trusts. The policy store is
    * rebuilt from the envelopes the document says are in force, each verified
-   * under the authorities before it is kept. The nonce store, the live set and
-   * the counts start empty: a rebuilt Registry has forgotten what it issued,
-   * which is the failure §19.2's retention rule exists to name.
+   * under the authorities before it is kept. The nonce store is rebuilt from
+   * the audit log and the chain's Agent Spawn extensions (§19.2); the revocation,
+   * DISABLED and DELETED state from the document's CRL. The live set and the
+   * child counts start empty: a rebuilt Registry has forgotten what it spawned,
+   * so a child's new version can be issued (see the report on §10.2 step 5).
    */
   static async fromDocument(doc, { now = new Date(), rows = SIGNATURE_ROWS } = {}) {
     const { privateKeyFromPem } = await import('./crypto-sign.js');
@@ -658,6 +660,19 @@ export class Registry {
     // §12.1 — what this Registry issued, read back from the chain it stored,
     // so a new certificate for a Subject revokes the one already there.
     registry.rows = [...assertSignatureRows(rows)];
+    // §19.2 — "MUST refuse a later request carrying the same nonce whatever
+    // became of the first." Every request's nonce is in the audit log (§10.4),
+    // and every accepted one in a child's Agent Spawn extension: a Registry
+    // rebuilt from its document reads them back rather than forgetting them.
+    for (const entry of doc.audit?.chain ?? []) {
+      if (typeof entry?.spawn_nonce === 'string') registry.seenNonces.add(entry.spawn_nonce);
+    }
+    for (const node of doc.chain ?? []) {
+      if (node?.role !== 'agent' || !node.cert_pem) continue;
+      let spawnExt = null;
+      try { spawnExt = parseSpawnExtension(parseCertificate(node.cert_pem)); } catch { /* not a certificate this Registry issued */ }
+      if (spawnExt) registry.seenNonces.add(spawnExt.spawn_nonce);
+    }
     // The signers' rows are known where the document carries the attestation
     // and it verifies under the signer certificates; otherwise not.
     const ownerKey = await publicKeyFromCertificate(authorities.owner.cert_pem);

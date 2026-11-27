@@ -467,4 +467,16 @@ describe('the audit chain is verified on every run, whatever else refuses (§19.
     expect(r.audit.chain_valid).toBe(true);
     expect(r.audit.broken_at).toBeNull();
   });
+  it('an altered entry put back exactly as sealed verifies again; one character off does not', async () => {
+    const d = clone();
+    const sealed = d.audit.chain[0].detail;
+    d.audit.chain[0].detail = 'record altered after the entry was sealed';
+    expect((await run(d)).error_code).toBe('ERR_AUDIT_CHAIN_BROKEN');
+    d.audit.chain[0].detail = `${sealed} `;
+    expect((await run(d)).error_code).toBe('ERR_AUDIT_CHAIN_BROKEN');
+    d.audit.chain[0].detail = sealed;
+    const r = await run(d);
+    expect(r.verdict).toBe('PASS');
+    expect(r.audit.chain_valid).toBe(true);
+  });
 });

@@ -374,6 +374,37 @@ for (const label of everyCard) {
 }
 ok(`all ${everyCard.length} cards pressed in a row: after each, the audit tab matches the chain`, mismatches.length === 0, mismatches.join(', '));
 
+section('a broken audit chain — put back by hand, and left broken');
+await click('Reset Certs'); await click('Validate'); await openAudit();
+const sealed = (await doc()).audit.chain[0].detail;
+await click('Alter an audit entry'); await click('Validate');
+ok('altered: the tab reads BROKEN', /HASH CHAIN BROKEN/.test(await auditStrip()), await auditStrip());
+await editDocument(`d.audit.chain[0].detail = ${JSON.stringify(sealed + ' ')};`);
+await click('Validate');
+ok('  put back with one character different: still BROKEN', (await code()) === 'ERR_AUDIT_CHAIN_BROKEN' && /HASH CHAIN BROKEN/.test(await auditStrip()), await auditStrip());
+await editDocument(`d.audit.chain[0].detail = ${JSON.stringify(sealed)};`);
+await click('Validate');
+ok('  put back exactly as sealed: VALID again, all stages pass', (await verdict()) === 'ALL STAGES PASSED' && /HASH CHAIN VALID/.test(await auditStrip()), `${await code()} ${await auditStrip()}`);
+
+// Left broken: every other red card still shows its own refusal, and the tab still says BROKEN.
+const masked = [];
+for (const [label, expected] of Object.entries(EXPECTED)) {
+  if (label === 'Alter an audit entry') continue;
+  await click('Reset Certs'); await click('Validate'); await click('Alter an audit entry');
+  await click(label); await click('Validate');
+  const got = await code();
+  if (got !== expected || !/HASH CHAIN BROKEN/.test(await auditStrip())) masked.push(`${label}: ${got}`);
+}
+ok(`chain left broken: each of ${Object.keys(EXPECTED).length - 1} red cards still shows its own error, and the tab still says BROKEN`, masked.length === 0, masked.join('; '));
+const issuance = [];
+for (const [label, expected] of Object.entries(ISSUANCE)) {
+  await click('Reset Certs'); await click('Validate'); await click('Alter an audit entry');
+  await click(label);
+  const got = await code();
+  if (got !== expected) issuance.push(`${label}: ${got}`);
+}
+ok(`chain left broken: each of ${Object.keys(ISSUANCE).length} Registry cards still shows its own refusal`, issuance.length === 0, issuance.join('; '));
+
 // ── The refusal has to be visible ─────────────────────────────────────────
 section('the marked line is brought into view');
 const lineState = () => page.evaluate(() => {

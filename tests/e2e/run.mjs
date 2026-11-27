@@ -15,6 +15,8 @@ import { chromium } from 'playwright';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { AuditChain } from '../../src/audit-chain.js';
+import { splitSectionRefs } from '../../src/section-links.js';
+import { draftAnchors, DRAFT_HTML } from '../support/draft-anchors.js';
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const BUILT = fileURLToPath(new URL('../../dist/a2a.html', import.meta.url));
@@ -49,7 +51,24 @@ const btn = (label) => page.evaluate((l) => {
 }, label);
 const settle = () => page.waitForFunction(
   () => ![...document.querySelectorAll('.admin-btn')].some((b) => b.disabled), { timeout: 40000 });
-const click = async (label) => { await btn(label); await settle(); };
+// After every click and tab switch: collect every clause link, and any draft
+// reference still left as plain text outside a button, a <summary> or the editor.
+const linkHrefs = new Set();
+const plainRefs = [];
+const sweepLinks = async () => {
+  const { hrefs, texts } = await page.evaluate(() => {
+    const NO = 'a, button, summary, textarea, script, style, #editor-wrap';
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const texts = [];
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      if (/§|Section|Appendix/.test(n.nodeValue) && !n.parentElement.closest(NO)) texts.push(n.nodeValue);
+    }
+    return { hrefs: [...document.querySelectorAll('a.sec')].map((a) => a.href), texts };
+  });
+  for (const h of hrefs) linkHrefs.add(h);
+  for (const t of texts) if (splitSectionRefs(t).some((p) => typeof p !== 'string')) plainRefs.push(`[${lastStep}] ${t.slice(0, 90)}`);
+};
+const click = async (label) => { await btn(label); await settle(); await sweepLinks(); };
 const verdict = () => page.evaluate(() => document.querySelector('.banner-main')?.textContent);
 const code = () => page.evaluate(() => (document.querySelector('.banner-code')?.textContent || '').split(' · ')[0]);
 const flow = () => page.evaluate(() => [...document.querySelectorAll('#pipeline .p-box')]
@@ -72,6 +91,12 @@ ok('editor holds a parseable -04 document', await page.evaluate(() => {
   catch { return false; }
 }));
 ok('the header names -04', await page.evaluate(() => document.getElementById('draft-link').textContent) === 'DRAFT-TONYAI-A2A-TRUST-04');
+await sweepLinks();
+ok('the static page\'s draft references are links once loaded: claims and the §10.6 hint', await page.evaluate(() => {
+  const hint = document.querySelector('#delegation-panel .panel-title .hint a.sec');
+  return hint?.getAttribute('href').endsWith('-04.html#section-10.6')
+    && document.querySelectorAll('#howto .claim a.sec').length >= 8;
+}));
 ok('the audit log carries the seeded entries before any validation',
   await page.evaluate(() => document.querySelectorAll('.audit-row:not(.head)').length) >= 3);
 
@@ -85,7 +110,7 @@ ok('nine stages logged, none skipped',
   await page.evaluate(() => [...document.querySelectorAll('#log .log-row')].filter((r) => r.children[2].textContent === 'PASS').length) === 9);
 ok('a validation run appends exactly one audit entry', (await doc()).audit.chain.length === auditBefore + 1);
 ok('every clause link points into -04', await page.evaluate(() =>
-  [...document.querySelectorAll('a.sec')].every((a) => a.href.includes('draft-tonyai-a2a-trust-04.html#section-'))));
+  [...document.querySelectorAll('a.sec')].every((a) => /draft-tonyai-a2a-trust-04\.html#(section|appendix)-/.test(a.href))));
 
 // ── Modifications the draft ALLOWS ────────────────────────────────────────
 section('modifications the draft allows — must stay valid');
@@ -253,11 +278,13 @@ for (const t of tabs) {
   await page.waitForTimeout(300);
   const filled = await page.evaluate(() => document.getElementById('ref-body').textContent.trim().length);
   ok(`tab renders: ${t}`, filled > 40, `${filled} chars`);
+  await sweepLinks();
 }
 
 // The certificate view: openssl-shaped, both views of each profile extension.
 await page.evaluate(() => [...document.querySelectorAll('.ref-tab')].find((b) => /Certificates/.test(b.textContent)).click());
 await page.waitForFunction(() => document.querySelectorAll('.cert-block .cert-line').length > 50, { timeout: 10000 });
+await sweepLinks();
 ok('five certificate blocks are decoded', await page.evaluate(() => document.querySelectorAll('.cert-block').length) === 5);
 ok('the child block shows the Agent Template AND the Agent Spawn extension, decoded', await page.evaluate(() => {
   const child = [...document.querySelectorAll('.cert-block')].find((b) => b.querySelector('.cert-role')?.textContent === 'CHILD AGENT');
@@ -276,6 +303,7 @@ ok('the parent link in the child block points at the parent block', await page.e
 await click('Escalate the scope'); await click('Validate');
 await page.evaluate(() => [...document.querySelectorAll('.ref-tab')].find((b) => /Certificates/.test(b.textContent)).click());
 await page.waitForFunction(() => document.querySelectorAll('.cert-block .cert-line').length > 50, { timeout: 10000 });
+await sweepLinks();
 ok('after a refusal the offending certificate block and field are highlighted', await page.evaluate(() => {
   const bad = document.querySelector('.cert-block.bad');
   return bad?.querySelector('.cert-role')?.textContent === 'CHILD AGENT'
@@ -321,6 +349,9 @@ await click('A bound token passes');
 let dr = await delegation();
 ok('a bound token passes all six checks', /^ACCEPTED/.test(dr.verdict) && dr.rows.filter((r) => r.endsWith('PASS')).length === 6, dr.verdict);
 ok('  and names the page clock', /\(page clock\)$/.test(dr.verdict));
+ok('  and its §10.6 opens -04 at section 10.6', await page.evaluate(() =>
+  document.querySelector('#delegation-result .d-verdict a.sec')?.getAttribute('href')
+    === 'https://www.ietf.org/archive/id/draft-tonyai-a2a-trust-04.html#section-10.6'));
 for (const [label, check, code] of [
   ["Child presents its parent's token", 4, 'ERR_DELEGATION_BINDING'],
   ['Replay the proof', 2, 'ERR_DELEGATION_POSSESSION'],
@@ -329,6 +360,9 @@ for (const [label, check, code] of [
   await click(label);
   dr = await delegation();
   ok(`refused: ${label} → ${code}, §10.6 check ${check}`, dr.verdict.startsWith(`REFUSED · ${code} · §10.6`), dr.verdict);
+  ok(`  ${label} → the verdict's §10.6 opens -04 at section 10.6`, await page.evaluate(() =>
+    document.querySelector('#delegation-result .d-verdict a.sec')?.getAttribute('href')
+      === 'https://www.ietf.org/archive/id/draft-tonyai-a2a-trust-04.html#section-10.6'));
   ok(`  ${label} → the checks before ${check} pass, ${check} is the DENY`,
     dr.rows.slice(0, check - 1).every((r) => r.endsWith('PASS')) && dr.rows[check - 1].endsWith('DENY'), dr.rows.join(' | '));
 }
@@ -476,6 +510,15 @@ for (const [label, text] of Object.entries({
   ok(`hostile input is refused cleanly, not crashed on: ${label}`, (await verdict()) === 'DENIED', await verdict());
 }
 await click('Reset Certs');
+
+// ── Draft links ───────────────────────────────────────────────────────────
+section('every draft reference links to its clause of -04');
+const anchors = draftAnchors();
+const hrefs = [...linkHrefs];
+ok('clause links were seen across the run', hrefs.length > 30, `${hrefs.length}`);
+const dead = hrefs.filter((h) => !h.startsWith(`${DRAFT_HTML}#`) || !anchors.has(h.slice(DRAFT_HTML.length + 1)));
+ok('every rendered clause link names a section or appendix that exists in -04', dead.length === 0, dead.slice(0, 5).join(' | '));
+ok('no draft reference is left as plain text outside buttons and the editor', plainRefs.length === 0, plainRefs.slice(0, 3).join(' | '));
 
 // ── Console ───────────────────────────────────────────────────────────────
 section('console');

@@ -40,6 +40,7 @@ import { runPipeline, NOT_APPLICABLE, DRAFT } from './pipeline.js';
 import { parseDocument } from './validate-input.js';
 import { DenyError } from './errors.js';
 import { locateFailure, lineRange } from './locate.js';
+import { splitSectionRefs } from './section-links.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -365,17 +366,45 @@ const DRAFT_HTML = 'https://www.ietf.org/archive/id/draft-tonyai-a2a-trust-04.ht
  * `target` is a NAMED window: the first click opens a tab; every later click
  * navigates that same tab to the new anchor.
  */
-function sectionRef(section, cls = 'sec') {
+function sectionRef(section, cls = 'sec', { text = `§${section}`, anchor = `section-${section}` } = {}) {
   if (!section) return el('span', cls, '—');
   const title = SECTION_TITLES[section];
-  const a = el('a', cls, `§${section}`);
-  a.href = `${DRAFT_HTML}#section-${section}`;
+  const a = el('a', cls, text);
+  a.href = `${DRAFT_HTML}#${anchor}`;
   a.target = 'a2a-draft';
   a.rel = 'noopener';
   a.title = title
-    ? `§${section} ${title} — opens the draft`
-    : `§${section} — opens the draft`;
+    ? `${text} ${title} — opens the draft`
+    : `${text} — opens the draft`;
   return a;
+}
+
+/**
+ * Every draft reference on the page is a link to its clause: "§10.6",
+ * "Section 14", "Appendix A", wherever the text came from. Not inside a button
+ * or a <summary> (a link there is invalid HTML), not in the document editor
+ * (its contents are the document), and not inside a link already.
+ */
+const NO_LINKS = 'a, button, summary, textarea, script, style, #editor-wrap';
+
+function linkifySections(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const found = [];
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!/§|Section|Appendix/.test(n.nodeValue) || n.parentElement?.closest(NO_LINKS)) continue;
+    const parts = splitSectionRefs(n.nodeValue);
+    if (parts.some((p) => typeof p !== 'string')) found.push([n, parts]);
+  }
+  for (const [n, parts] of found) {
+    n.replaceWith(...parts.map((p) => (typeof p === 'string' ? p : sectionRef(p.section, 'sec', p))));
+  }
+}
+
+/** Whatever renders later, a verdict, a refusal, a certificate view, is swept too. */
+function linkifyAsRendered() {
+  linkifySections(document.body);
+  new MutationObserver(() => linkifySections(document.body))
+    .observe(document.body, { childList: true, characterData: true, subtree: true });
 }
 
 /** The groups the buttons fall into, in the order the walk meets them. */
@@ -1327,7 +1356,7 @@ async function runDelegation(scenario) {
   }
   out.appendChild(el('div', `d-verdict ${refusal ? 'd-deny' : 'd-pass'}`, refusal
     ? `REFUSED · ${refusal.code} · §${refusal.section} · ${new Date().toISOString()} (page clock)`
-    : `ACCEPTED · request for ${result.person} by ${result.agentId} · ${new Date().toISOString()} (page clock)`));
+    : `ACCEPTED · §10.6 checks 1–6 pass · request for ${result.person} by ${result.agentId} · ${new Date().toISOString()} (page clock)`));
 }
 
 /** Disable every control while an async action is in flight. */
@@ -1454,6 +1483,7 @@ function buildControls() {
 
 // ── Boot ──────────────────────────────────────────────────────────────────
 
+linkifyAsRendered();
 buildControls();
 renderFooter();
 publish({ result: null });

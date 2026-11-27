@@ -303,6 +303,10 @@ ok('no download links', await page.evaluate(() => document.querySelectorAll('a[d
 ok('Copy JSON is present as the only export', await page.evaluate(() => [...document.querySelectorAll('.admin-btn')].some((b) => b.firstChild.textContent === 'Copy JSON')));
 const footerText = await page.evaluate(() => document.getElementById('footer').textContent);
 ok('the footer names -04 and keeps its privacy claims', /draft-tonyai-a2a-trust-04/.test(footerText) && /nothing is transmitted/i.test(footerText));
+const copyright = await page.evaluate(() => { const c = document.querySelector('.copyright');
+  return c && { text: c.textContent, inFooter: !!c.closest('#footer'), align: getComputedStyle(c).textAlign }; });
+ok('the copyright line is on the page, outside the footer the script fills, and styled (not blocked by the CSP)',
+  copyright?.text === '© 2026 PhalanxAI Security LLC — All rights reserved' && !copyright.inFooter && copyright.align === 'center', JSON.stringify(copyright));
 ok('no back link — the tool opens in its own tab', await page.evaluate(() => document.querySelectorAll('.back, #back-link').length) === 0);
 ok('every link is http(s) or a same-file anchor', await page.evaluate(() => [...document.querySelectorAll('a[href]')].every((a) => /^(https?:|#)/.test(a.getAttribute('href')))));
 

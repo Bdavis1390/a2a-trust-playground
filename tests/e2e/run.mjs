@@ -14,6 +14,7 @@
 import { chromium } from 'playwright';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { AuditChain } from '../../src/audit-chain.js';
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const BUILT = fileURLToPath(new URL('../../dist/a2a.html', import.meta.url));
@@ -158,6 +159,10 @@ for (const [label, expected] of Object.entries(EXPECTED)) {
 const redButtons = await page.evaluate(() => [...document.querySelectorAll('.phase-grid .admin-btn.danger')]
   .filter((b) => !/refused at issuance/.test(b.querySelector('.sec-tag')?.textContent ?? '')).map((b) => b.firstChild.textContent));
 ok('every red document button is covered above', redButtons.every((l) => l in EXPECTED), redButtons.filter((l) => !(l in EXPECTED)).join(', '));
+const registryButtons = await page.evaluate(() => [...document.querySelectorAll('.phase-grid .admin-btn.danger')]
+  .filter((b) => /refused at issuance/.test(b.querySelector('.sec-tag')?.textContent ?? '')).map((b) => b.firstChild.textContent));
+const amberButtons = await page.evaluate(() => [...document.querySelectorAll('.phase-grid .admin-btn.warn')].map((b) => b.firstChild.textContent));
+ok('every amber button is covered', amberButtons.every((l) => l === 'Child outlives its parent'), amberButtons.join(', '));
 
 // ── Refused at issuance ───────────────────────────────────────────────────
 section('the Registry refuses to issue — the document is untouched');
@@ -172,6 +177,8 @@ const ISSUANCE = {
   'Stale spawn timestamp (61 s)': 'ERR_SPAWN_STALE',
   'Future spawn timestamp (61 s)': 'ERR_SPAWN_STALE',
 };
+ok('every Registry button is covered below', registryButtons.length === Object.keys(ISSUANCE).length
+  && registryButtons.every((l) => l in ISSUANCE), registryButtons.filter((l) => !(l in ISSUANCE)).join(', '));
 for (const [label, expected] of Object.entries(ISSUANCE)) {
   await click('Reset Certs');
   const before = JSON.stringify(await doc());
@@ -322,6 +329,8 @@ for (const [label, check, code] of [
     dr.rows.slice(0, check - 1).every((r) => r.endsWith('PASS')) && dr.rows[check - 1].endsWith('DENY'), dr.rows.join(' | '));
 }
 ok('the delegated request leaves the document untouched', (await doc()).chain.length === 3);
+const delegationButtons = await page.evaluate(() => [...document.querySelectorAll('#controls-delegation .admin-btn')].map((b) => b.firstChild.textContent));
+ok('every delegated-request button is covered above', delegationButtons.length === 4, delegationButtons.join(', '));
 
 section('layout');
 for (const width of [1600, 1280, 1024, 820, 640]) {
@@ -342,6 +351,28 @@ await click('Alter an audit entry'); await click('Validate');
 ok('pressing the sabotage twice leaves it broken', (await verdict()) === 'DENIED');
 await click('Reset the audit chain'); await click('Validate');
 ok('Reset the audit chain repairs it', (await verdict()) === 'ALL STAGES PASSED', await code());
+
+// ── Cards stacked, no reset between them ─────────────────────────────────
+// Every card is tested above on a fresh chain. Here they are pressed one after
+// another, as a visitor does, and the audit tab must never claim what has not
+// been checked: its VALID/BROKEN must match the chain the document carries.
+section('stacked cards — the audit tab reports the chain the document carries');
+const openAudit = () => page.evaluate(() => [...document.querySelectorAll('.ref-tab')].find((b) => /Audit chain/.test(b.textContent)).click());
+const auditStrip = () => page.evaluate(() => document.querySelector('.audit-strip')?.textContent ?? '');
+const chainIntact = async () => (await AuditChain.fromJSON((await doc()).audit).verify()).valid;
+await click('Reset Certs'); await click('Validate'); await openAudit();
+await click('One identity, two certificates'); await click('Alter an audit entry'); await click('Validate');
+ok('a duplicate subject, then an altered entry: the walk refuses at the duplicate', (await code()) === 'ERR_DUPLICATE_SUBJECT', await code());
+ok('  and the audit tab still reads the altered chain as BROKEN', /HASH CHAIN BROKEN/.test(await auditStrip()), await auditStrip());
+const everyCard = await page.evaluate(() => [...document.querySelectorAll('.phase-grid .admin-btn')].map((b) => b.firstChild.textContent));
+await click('Reset Certs'); await click('Validate'); await openAudit();
+const mismatches = [];
+for (const label of everyCard) {
+  await click(label); await click('Validate');
+  const claimsValid = /HASH CHAIN VALID/.test(await auditStrip());
+  if (claimsValid !== await chainIntact()) mismatches.push(label);
+}
+ok(`all ${everyCard.length} cards pressed in a row: after each, the audit tab matches the chain`, mismatches.length === 0, mismatches.join(', '));
 
 // ── The refusal has to be visible ─────────────────────────────────────────
 section('the marked line is brought into view');

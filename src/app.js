@@ -133,12 +133,18 @@ view('reference', ({ document: doc, result }) => {
     chain: Array.isArray(doc.chain) ? doc.chain : [],
     authorities: doc.authorities ?? {},
     crl: doc.crl ?? { revoked: [], disabled: [] },
-    audit: {
-      entries: doc.audit?.chain?.length ?? 0,
-      chain: doc.audit?.chain ?? [],
-      head_hash: doc.audit?.chain?.length
-        ? doc.audit.chain[doc.audit.chain.length - 1].entry_hash : null,
-    },
+    audit: (() => {
+      const chain = doc.audit?.chain ?? [];
+      const head = chain.length ? chain[chain.length - 1].entry_hash : null;
+      // The walk's verdict on the chain, only while it is about THIS chain (the
+      // same head); otherwise nobody has checked it, and the tab says so.
+      const checked = result?.audit && result.audit.head_hash === head;
+      return {
+        entries: chain.length, chain, head_hash: head,
+        chain_valid: checked ? result.audit.chain_valid : null,
+        broken_reason: checked ? result.audit.broken_reason ?? null : null,
+      };
+    })(),
     error_code: result?.error_code ?? null,
     stages: result?.stages ?? [],
   });
@@ -463,17 +469,20 @@ function renderLog(result) {
 }
 
 function renderAudit(result, container) {
-  const broken = result?.error_code === 'ERR_AUDIT_CHAIN_BROKEN';
+  const broken = result?.audit?.chain_valid === false;
   if (!result) {
     container.appendChild(el('div', 'audit-strip',
       'no audit entries yet — press Validate to append one'));
     return;
   }
-  const strip = el('div', `audit-strip ${broken ? 'broken' : 'valid'}`);
-  strip.appendChild(el('span', `dot ${broken ? 'red' : 'green'}`));
+  const unchecked = result?.audit?.chain_valid == null;
+  const strip = el('div', `audit-strip ${broken ? 'broken' : unchecked ? 'idle' : 'valid'}`);
+  strip.appendChild(el('span', `dot ${broken ? 'red' : unchecked ? 'grey' : 'green'}`));
   strip.appendChild(el('span', null, broken
-    ? `HASH CHAIN BROKEN — ${result.stages?.find((s) => s.result === 'DENY')?.detail ?? 'an entry was altered'}`
-    : `HASH CHAIN VALID · ${result?.audit?.entries ?? 0} entr${(result?.audit?.entries ?? 0) === 1 ? 'y' : 'ies'} · head ${result?.audit?.head_hash?.slice(0, 16) ?? '—'}`));
+    ? `HASH CHAIN BROKEN — ${result.audit.broken_reason ?? 'an entry was altered'}`
+    : unchecked
+      ? `HASH CHAIN NOT VERIFIED · ${result?.audit?.entries ?? 0} entr${(result?.audit?.entries ?? 0) === 1 ? 'y' : 'ies'} · press Validate`
+      : `HASH CHAIN VALID · ${result?.audit?.entries ?? 0} entr${(result?.audit?.entries ?? 0) === 1 ? 'y' : 'ies'} · head ${result?.audit?.head_hash?.slice(0, 16) ?? '—'}`));
   container.appendChild(strip);
 
   const head = el('div', 'audit-row head');
@@ -570,7 +579,7 @@ function renderReference(result) {
   // Plain labels. The only badge is the audit tab's BROKEN flag, so a broken
   // chain is visible while the Certificates tab is open; counts live in the
   // panels themselves.
-  const broken = result?.error_code === 'ERR_AUDIT_CHAIN_BROKEN';
+  const broken = result?.audit?.chain_valid === false;
   const defs = [
     { id: 'audit', label: 'Audit chain', badge: broken ? 'BROKEN' : null },
     { id: 'certs', label: 'Certificates', badge: null },

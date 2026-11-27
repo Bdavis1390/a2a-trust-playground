@@ -573,6 +573,10 @@ export async function runPipeline({
 
   stages.sort((a, b) => a.n - b.n);
 
+  // §19.7 — the chain's integrity, verified on every run: a walk that stopped
+  // before stage 9 has not verified it, and must not report it intact.
+  const integrity = await audit.verify();
+
   // Stable key order, no undefined, verdict never absent.
   return {
     playground_version: version,
@@ -593,7 +597,9 @@ export async function runPipeline({
     audit: {
       entries: audit.length,
       head_hash: audit.headHash,
-      chain_valid: verdict === 'PASS' || failure?.code !== 'ERR_AUDIT_CHAIN_BROKEN',
+      chain_valid: integrity.valid,
+      broken_at: integrity.brokenAt,
+      broken_reason: integrity.reason,
       chain: audit.chain,
     },
   };

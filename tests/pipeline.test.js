@@ -449,3 +449,22 @@ describe('document shape — chain nodes', () => {
     expect(r.stages.find((s) => s.result === 'DENY').detail).toMatch(/no agent nodes/);
   });
 });
+
+describe('the audit chain is verified on every run, whatever else refuses (§19.7)', () => {
+  it('an altered entry reads broken even when the walk stops earlier, at another refusal', async () => {
+    const d = clone();
+    d.chain.push(structuredClone(childOf(d)));                  // one identity, two certificates: refused at stage 2
+    d.audit.chain[0].detail = 'record altered after the entry was sealed';
+    const r = await run(d);
+    expect(r.error_code).toBe('ERR_DUPLICATE_SUBJECT');
+    expect(r.audit.chain_valid).toBe(false);
+    expect(r.audit.broken_at).toBe(0);
+  });
+  it('an intact chain reads valid on a refused run', async () => {
+    const d = clone(); d.crl.revoked.push(childOf(d).metadata.agent_id);
+    const r = await run(d);
+    expect(r.verdict).toBe('DENY');
+    expect(r.audit.chain_valid).toBe(true);
+    expect(r.audit.broken_at).toBeNull();
+  });
+});

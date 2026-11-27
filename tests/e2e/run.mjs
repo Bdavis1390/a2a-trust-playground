@@ -91,6 +91,8 @@ ok('editor holds a parseable -04 document', await page.evaluate(() => {
   catch { return false; }
 }));
 ok('the header names -04', await page.evaluate(() => document.getElementById('draft-link').textContent) === 'DRAFT-TONYAI-A2A-TRUST-04');
+ok('the header draft link opens the formatted -04 HTML',
+  await page.evaluate(() => document.getElementById('draft-link').href) === DRAFT_HTML);
 await sweepLinks();
 ok('the static page\'s draft references are links once loaded: claims and the §10.6 hint', await page.evaluate(() => {
   const hint = document.querySelector('#delegation-panel .panel-title .hint a.sec');

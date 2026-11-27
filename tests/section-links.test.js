@@ -61,4 +61,9 @@ describe('the static page', () => {
     const missing = found.filter((r) => !anchors.has(r.anchor)).map((r) => r.text);
     expect(missing).toEqual([]);
   });
+
+  it('the header draft link opens the formatted -04 HTML', () => {
+    const html = readFileSync(new URL('../page.html', import.meta.url), 'utf8');
+    expect(html).toMatch(/<a id="draft-link" href="https:\/\/www\.ietf\.org\/archive\/id\/draft-tonyai-a2a-trust-04\.html"/);
+  });
 });

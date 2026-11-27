@@ -418,7 +418,12 @@ const PHASES = [
   { name: 'AUDIT',     asks: 'the tamper-evident record' },
 ];
 
-function renderVerdict(result) {
+/**
+ * `tested` is the button that produced this verdict. Its clause goes on the
+ * banner as a link whatever the outcome: a refusal to read why, a pass to
+ * check the draft really allows it. A plain Validate press has none.
+ */
+function renderVerdict(result, tested = null) {
   const banner = $('verdict');
   const inner = $('verdict-inner');
   inner.replaceChildren();
@@ -443,6 +448,12 @@ function renderVerdict(result) {
     inner.appendChild(el('div', 'banner-sub', (failed?.detail ?? '').toUpperCase()));
     // The most screenshot-able element on the page.
     inner.appendChild(el('div', 'banner-code', `${result.banner} · ${result.generated_at} (page clock)`));
+  }
+  if (tested?.section) {
+    const line = el('div', 'banner-tested', 'TESTED · ');
+    line.appendChild(sectionRef(tested.section));
+    line.appendChild(document.createTextNode(` · ${tested.label}`));
+    inner.appendChild(line);
   }
 }
 
@@ -818,7 +829,8 @@ function refusalResult(deny, { refusedAt, subject = null } = {}) {
   };
 }
 
-async function verify() {
+/** `tested`: the button that produced this run, if one did (see renderVerdict). */
+async function verify(tested = null) {
   let result;
   try {
     const parsed = readDocument();
@@ -841,7 +853,7 @@ async function verify() {
     } catch { /* unparseable document: nothing to write back into */ }
   }
 
-  renderVerdict(result);
+  renderVerdict(result, tested);
   renderLog(result);
   publish({ result });
 
@@ -853,9 +865,9 @@ async function verify() {
 }
 
 /** A refusal at issuance: nothing was minted, so the document is untouched. */
-function showIssuanceRefusal(deny) {
+function showIssuanceRefusal(deny, tested = null) {
   const result = refusalResult(deny, { refusedAt: 'issuance' });
-  renderVerdict(result);
+  renderVerdict(result, tested);
   renderLog(result);
   publish({ result, badLine: null });
 }
@@ -1205,7 +1217,7 @@ const SABOTAGE = [
 
 async function runSabotage(entry) {
   let doc;
-  try { doc = readDocument(); } catch { await verify(); return; }
+  try { doc = readDocument(); } catch { await verify(entry); return; }
 
   if (entry.registry) {
     // The Registry is asked to do something it must refuse. Nothing is issued
@@ -1213,10 +1225,10 @@ async function runSabotage(entry) {
     try {
       await entry.apply(doc);
       showIssuanceRefusal(new DenyError('ERR_INTERNAL',
-        'the Registry ACCEPTED this request — that is a bug in the playground, not a property of the draft'));
+        'the Registry ACCEPTED this request — that is a bug in the playground, not a property of the draft'), entry);
     } catch (e) {
       const deny = e instanceof DenyError ? e : new DenyError('ERR_INTERNAL', 'the Registry failed for an unexpected reason');
-      showIssuanceRefusal(deny);
+      showIssuanceRefusal(deny, entry);
     }
     return;
   }
@@ -1228,7 +1240,7 @@ async function runSabotage(entry) {
     // A button that fails to apply must say so rather than validate the
     // unchanged document as though it had.
     const deny = e instanceof DenyError ? e : new DenyError('ERR_INTERNAL', 'the modification could not be applied');
-    showIssuanceRefusal(deny);
+    showIssuanceRefusal(deny, entry);
     return;
   }
   setDocument(doc);
@@ -1238,7 +1250,7 @@ async function runSabotage(entry) {
     const line = locateFailure(docBox.value, { path, values: [] });
     if (line) revealLine(line);
   }
-  await verify();
+  await verify(entry);
 }
 
 // ── Controls ──────────────────────────────────────────────────────────────

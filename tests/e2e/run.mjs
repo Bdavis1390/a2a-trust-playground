@@ -68,7 +68,19 @@ const sweepLinks = async () => {
   for (const h of hrefs) linkHrefs.add(h);
   for (const t of texts) if (splitSectionRefs(t).some((p) => typeof p !== 'string')) plainRefs.push(`[${lastStep}] ${t.slice(0, 90)}`);
 };
-const click = async (label) => { await btn(label); await settle(); await sweepLinks(); };
+// Every modify button's verdict links the clause the button tests, pass or fail.
+const testedSeen = new Set();
+const testedWrong = [];
+const click = async (label) => {
+  const tag = await page.evaluate((l) => [...document.querySelectorAll('.phase-grid .admin-btn')]
+    .find((x) => x.firstChild.textContent === l)?.querySelector('.sec-tag')?.textContent ?? null, label);
+  await btn(label); await settle(); await sweepLinks();
+  if (tag === null) return;
+  const want = `${DRAFT_HTML}#section-${tag.match(/§([0-9.]+)/)[1]}`;
+  const got = await page.evaluate(() => document.querySelector('#verdict .banner-tested a.sec')?.href ?? null);
+  testedSeen.add(label);
+  if (got !== want) testedWrong.push(`${label}: ${got}`);
+};
 const verdict = () => page.evaluate(() => document.querySelector('.banner-main')?.textContent);
 const code = () => page.evaluate(() => (document.querySelector('.banner-code')?.textContent || '').split(' · ')[0]);
 const flow = () => page.evaluate(() => [...document.querySelectorAll('#pipeline .p-box')]
@@ -521,6 +533,10 @@ ok('clause links were seen across the run', hrefs.length > 30, `${hrefs.length}`
 const dead = hrefs.filter((h) => !h.startsWith(`${DRAFT_HTML}#`) || !anchors.has(h.slice(DRAFT_HTML.length + 1)));
 ok('every rendered clause link names a section or appendix that exists in -04', dead.length === 0, dead.slice(0, 5).join(' | '));
 ok('no draft reference is left as plain text outside buttons and the editor', plainRefs.length === 0, plainRefs.slice(0, 3).join(' | '));
+const modifyButtons = await page.evaluate(() => [...document.querySelectorAll('.phase-grid .admin-btn')].map((x) => x.firstChild.textContent));
+const unpressed = modifyButtons.filter((l) => !testedSeen.has(l));
+ok('every modify button was pressed in this run', unpressed.length === 0, unpressed.join(', '));
+ok('every modify button\'s verdict, passed or refused, links the clause it tests', testedWrong.length === 0, testedWrong.slice(0, 3).join(' | '));
 
 // ── Console ───────────────────────────────────────────────────────────────
 section('console');

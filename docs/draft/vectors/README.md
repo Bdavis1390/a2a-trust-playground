@@ -1,7 +1,7 @@
 # Test vectors — draft-tonyai-a2a-trust-04
 
-Concrete artifacts for §16.3: "concrete examples of valid and invalid template
-chains". Produced by the playground's own code paths
+The test vectors of §16.3, described in Appendix A of the draft: "concrete
+examples of valid and invalid chains and requests". Produced by the playground's own code paths
 (`scripts/build-vectors.mjs`, written by `scripts/gen-vectors.mjs`), each
 checked as it is built: a vector whose outcome differs from the one it states
 stops the run.

@@ -12,10 +12,7 @@
  * a renumbering moves them, it does not rename them. Verified by reintroducing
  * the -02 bug: an existence check did not notice, a title check did.
  *
- * Until -04 is posted, its text is read from `docs/private/draft-04/`, which is
- * gitignored: unposted text stays out of the public repository's history. A
- * fresh clone skips this file until the posted -04 is copied into `docs/draft/`
- * and this path moves with it.
+ * It reads the posted -04 text checked in at `docs/draft/`.
  */
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
@@ -24,7 +21,7 @@ import { ERRORS } from '../src/errors.js';
 import { NOT_APPLICABLE } from '../src/pipeline.js';
 
 const DRAFT = fileURLToPath(
-  new URL('../docs/private/draft-04/draft-tonyai-a2a-trust-04.txt', import.meta.url),
+  new URL('../docs/draft/draft-tonyai-a2a-trust-04.txt', import.meta.url),
 );
 
 /** Section number -> title, parsed from the draft body (not its table of contents). */

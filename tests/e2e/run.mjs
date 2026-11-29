@@ -16,6 +16,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { AuditChain } from '../../src/audit-chain.js';
 import { splitSectionRefs } from '../../src/section-links.js';
+import { locatePath } from '../../src/locate.js';
 import { draftAnchors, DRAFT_HTML } from '../support/draft-anchors.js';
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -267,6 +268,29 @@ await editDocument("const c = d.chain.find((n) => n.metadata?.parent_agent_id); 
 await click('Validate');
 ok('red edit: a -02 bound typed into the metadata is refused as an unknown field, never read',
   await verdict() === 'DENIED' && (await code()) === 'ERR_SCHEMA_VIOLATION', await code());
+
+// WS-A2A-04, reported by an outside reference check against -03: a child whose
+// parent link the document dropped was refused (rightly) but named PARENT AGENT,
+// so the editor marked the parent and the certificate view the wrong block.
+await click('Reset Certs'); await click('Validate');
+await editDocument('delete d.chain[2].metadata.parent_agent_id;');
+await click('Validate');
+ok('red edit: a child stripped of its parent link is refused, §10.5',
+  await verdict() === 'DENIED' && (await code()) === 'ERR_PARENT_MISMATCH', await code());
+ok('  and the refusal names it as the child', await page.evaluate(() =>
+  /^CHILD AGENT: /.test([...document.querySelectorAll('#log .log-row.deny .detail')].map((x) => x.textContent)[0] ?? '')));
+const ws04 = await page.evaluate(() => ({
+  text: document.getElementById('doc').value,
+  marked: Number(document.querySelector('#gutter .g-line.bad')?.textContent),
+}));
+ok('  and the editor marks a line of the child, not the parent',
+  ws04.marked >= locatePath(ws04.text, 'chain[2]'), `marked ${ws04.marked}, child starts ${locatePath(ws04.text, 'chain[2]')}`);
+await page.evaluate(() => [...document.querySelectorAll('.ref-tab')].find((b) => /Certificates/.test(b.textContent)).click());
+await page.waitForFunction(() => document.querySelectorAll('.cert-block .cert-line').length > 50, { timeout: 10000 });
+ok('  and the certificate view highlights the CHILD AGENT block', await page.evaluate(() =>
+  [...document.querySelectorAll('.cert-block.bad .cert-role')].map((x) => x.textContent).join() === 'CHILD AGENT'),
+  await page.evaluate(() => [...document.querySelectorAll('.cert-block .cert-role')].map((x) => x.textContent).join()));
+await page.evaluate(() => [...document.querySelectorAll('.ref-tab')].find((b) => /Audit/.test(b.textContent)).click());
 
 await click('Reset Certs');
 await page.evaluate(() => { const b = document.getElementById('doc'); b.value = b.value.replace('"chain": [', '"chain": [ {{{'); b.dispatchEvent(new Event('input', { bubbles: true })); });

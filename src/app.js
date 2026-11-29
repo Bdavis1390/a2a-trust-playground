@@ -26,7 +26,7 @@
 
 import { buildDefaultDocument, seedAuditChain, PARENT_TTL_SECONDS } from './defaults.js';
 import { Registry, newAgentId, newNonce, derToPem, FRESHNESS_WINDOW_MS } from './mint.js';
-import { KEY_USAGE, spiffeIdOf, parseCertificate as parseCert } from './x509.js';
+import { KEY_USAGE, SPAWN_EXT_OID, spiffeIdOf, parseCertificate as parseCert } from './x509.js';
 import { signEnvelope, privateKeyFromPem, contentHash } from './crypto-sign.js';
 import {
   childOf, parentOf, templateOf, spawnOf, inForceOf, setInForcePolicy, dropInForcePolicy, reissueThroughRegistry,
@@ -680,10 +680,18 @@ function renderCerts(result, body) {
   const token = ++certRenderToken;
   const items = [];
   const chain = result?.chain ?? [];
+  // The same rule as the pipeline's walk: an agent the document presents as a
+  // root, that no agent descends from, whose certificate carries the Agent
+  // Spawn extension, is a child whose parent link the document dropped.
+  const spawned = (pem) => {
+    try { return (parseCert(pem).extensions ?? []).some((x) => x.extnID === SPAWN_EXT_OID); } catch { return false; }
+  };
+  const isChild = (n) => Boolean(n.metadata?.parent_agent_id)
+    || (!chain.some((m) => m?.metadata?.parent_agent_id === n.metadata?.agent_id) && spawned(n.cert_pem));
   const labels = (() => {
     let child = 0;
     return chain.map((n) => (n.role === 'ca' ? 'TRUST ANCHOR'
-      : n.metadata?.parent_agent_id ? (++child > 1 ? `CHILD AGENT ${child}` : 'CHILD AGENT') : 'PARENT AGENT'));
+      : isChild(n) ? (++child > 1 ? `CHILD AGENT ${child}` : 'CHILD AGENT') : 'PARENT AGENT'));
   })();
   chain.forEach((n, i) => items.push({ label: labels[i], pem: n.cert_pem, id: n.metadata?.agent_id ?? n.metadata?.subject }));
   for (const [role, a] of Object.entries(result?.authorities ?? {})) {

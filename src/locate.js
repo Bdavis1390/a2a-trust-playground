@@ -154,6 +154,14 @@ export function locateFailure(text, { path = null, values = [] } = {}) {
     const line = locateValue(text, v);
     if (line !== null) return line;
   }
+  // A refusal about a field the document LEFT OUT (a child stripped of its
+  // parent_agent_id) has no line of its own: mark the object that should have
+  // carried it. Never a bare top-level key; that would mark half the document.
+  const segments = parsePath(path);
+  for (let n = segments.length - 1; n >= 2; n--) {
+    const line = locatePath(text, segments.slice(0, n));
+    if (line !== null) return line;
+  }
   return null;
 }
 

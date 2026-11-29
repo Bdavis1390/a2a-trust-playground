@@ -200,6 +200,19 @@ describe('every sabotage yields its documented code and clause', () => {
     await issueRaw(d, p, { spawn: { parent_agent_id: childOf(d).metadata.agent_id, spawned_at: now.toISOString(), spawn_nonce: Buffer.alloc(16, 1).toString('base64') } });
     await expectRefusal(d, 'ERR_PARENT_MISMATCH', '10.5', { walk: 'PARENT AGENT' });
   });
+  it('a child whose parent link the document dropped is refused AS THE CHILD (§10.5)', async () => {
+    // Reported against -03 by an outside reference check (WS-A2A-04): the
+    // refusal was right, but it named the node PARENT AGENT, because the walk
+    // labelled it from the document before reading its certificate. No agent
+    // descends from it and its certificate carries an Agent Spawn extension:
+    // it is the child.
+    const d = clone(); delete childOf(d).metadata.parent_agent_id;
+    const r = await expectRefusal(d, 'ERR_PARENT_MISMATCH', '10.5', { walk: 'CHILD AGENT' });
+    expect(r.stages.find((s) => s.result === 'DENY').subject).toBe('CHILD AGENT');
+    expect(r.stages.find((s) => s.result === 'DENY').detail).toMatch(/^CHILD AGENT: /);
+    // The parent before it is unaffected.
+    expect(r.walk.find((w) => w.subject === 'PARENT AGENT')?.result).toBe('PASS');
+  });
   it('a child whose certificate carries no Agent Spawn extension → ERR_SPAWN_EXT_INVALID §10.5', async () => {
     const d = clone(); await issueRaw(d, childOf(d), { spawn: null });
     await expectRefusal(d, 'ERR_SPAWN_EXT_INVALID', '10.5');

@@ -240,8 +240,17 @@ export async function runPipeline({
           `${label}: the chain names a parent but the certificate carries no Agent Spawn extension`);
       }
       if (r.spawn && claimedParent === null) {
-        throw new DenyError('ERR_PARENT_MISMATCH',
-          `${label}: the certificate carries an Agent Spawn extension but the chain presents this agent as a root`);
+        // Which agent is this? The walk labelled it from the document, which
+        // presents it as a root. If an agent in the chain descends from it, it
+        // holds the parent's place and its certificate is what is wrong. If none
+        // does, its certificate is telling the truth: it is a child whose parent
+        // link the document dropped, and the refusal names it as one.
+        const descended = agents.some((n) => n?.metadata?.parent_agent_id === meta.agent_id);
+        const who = descended ? label : 'CHILD AGENT';
+        const e = new DenyError('ERR_PARENT_MISMATCH',
+          `${who}: the certificate carries an Agent Spawn extension but the chain presents this agent as a root`);
+        e.subject = who;
+        throw e;
       }
       if (r.spawn && r.spawn.parent_agent_id !== claimedParent) {
         throw new DenyError('ERR_PARENT_MISMATCH',
@@ -278,7 +287,7 @@ export async function runPipeline({
         step(label, 'PASS',
           `identity, certificate, template and standing all check out · ${t.allowed_scopes.join(', ')}`);
       } catch (e) {
-        if (e instanceof DenyError) { e.subject = label; step(label, 'DENY', e.detail || e.title); }
+        if (e instanceof DenyError) { e.subject ??= label; step(e.subject, 'DENY', e.detail || e.title); }
         throw e;
       }
     }

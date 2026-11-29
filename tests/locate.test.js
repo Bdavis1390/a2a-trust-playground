@@ -109,6 +109,12 @@ describe('locateFailure — path first, then values', () => {
     expect(locateFailure(TEXT, { path: 'nope', values: ['also-nope'] })).toBeNull();
     expect(locateFailure(TEXT, {})).toBeNull();
   });
+  it('a field the document left out marks the object that should carry it, never a bare top-level key', () => {
+    expect(locateFailure(TEXT, { path: 'chain[1].metadata.not_there' })).toBe(locatePath(TEXT, 'chain[1].metadata'));
+    expect(locateFailure(TEXT, { path: 'chain[1].metadata.not_there', values: ['admin:all'] }))
+      .toBe(locateValue(TEXT, 'admin:all'));
+    expect(locateFailure(TEXT, { path: 'policy_doc.not_there' })).toBeNull();
+  });
 });
 
 describe('lineRange — offsets for setSelectionRange', () => {

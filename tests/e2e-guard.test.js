@@ -23,6 +23,12 @@ describe('the browser suite fails closed', () => {
     expect(r.stdout).not.toMatch(/\bpassed\b/);
   });
 
+  it('the unit suite\'s timeouts are sized for slower hosts, in one place', async () => {
+    const { default: config } = await import('../vitest.config.js');
+    expect(config.test.testTimeout).toBeGreaterThanOrEqual(30_000);
+    expect(config.test.hookTimeout).toBeGreaterThanOrEqual(60_000);
+  });
+
   it('pnpm test:coverage regenerates the 24-hour certificate fixtures first, as pnpm test does', () => {
     const scripts = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts;
     expect(scripts.pretest).toMatch(/gen-cert-fixtures\.sh/);

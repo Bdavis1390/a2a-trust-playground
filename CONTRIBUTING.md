@@ -53,7 +53,9 @@ does not read. `package.json` pins the pnpm version, and `corepack enable` makes
 first ([Corepack's instructions](https://github.com/nodejs/corepack#readme)).
 
 The round-trip checks also need Python with `scripts/requirements.txt`
-installed, and OpenSSL; the browser checks need Google Chrome. The README's
+installed, and OpenSSL; the browser checks need Google Chrome (or a Chrome or
+Chromium binary named by `A2A_CHROME_PATH`). Without one, `pnpm test:all` fails
+with `browser checks NOT RUN`; it never passes without them. The README's
 "Tested with" table lists the exact versions.
 
 The suite must pass. A fix comes with a test that fails before it and passes

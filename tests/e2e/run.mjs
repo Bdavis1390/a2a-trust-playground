@@ -19,11 +19,19 @@ import { splitSectionRefs } from '../../src/section-links.js';
 import { locatePath } from '../../src/locate.js';
 import { draftAnchors, DRAFT_HTML } from '../support/draft-anchors.js';
 
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+// Google Chrome at its macOS path, or any Chrome or Chromium binary named by
+// A2A_CHROME_PATH (on Linux, say). Fails closed: a browser suite that cannot
+// find its browser is a failure, never a skip, so `pnpm test:all` cannot read
+// green with none of these checks run.
+const CHROME = process.env.A2A_CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const BUILT = fileURLToPath(new URL('../../dist/a2a.html', import.meta.url));
 
+if (!existsSync(CHROME)) {
+  console.error(`browser checks NOT RUN: Google Chrome not found at ${CHROME}; `
+    + 'set A2A_CHROME_PATH=<path to a Chrome or Chromium binary> or install Chrome');
+  process.exit(1);
+}
 if (!existsSync(BUILT)) { console.error('dist/a2a.html is missing — run `pnpm build` first.'); process.exit(1); }
-if (!existsSync(CHROME)) { console.log('SKIP: Google Chrome not found at the expected path.'); process.exit(0); }
 
 let lastStep = 'startup';
 let passed = 0;

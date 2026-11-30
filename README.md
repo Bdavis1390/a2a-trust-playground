@@ -156,7 +156,7 @@ anything that does not implement the draft**:
 corepack enable                  # once: runs the pnpm version package.json pins
 pnpm install --frozen-lockfile
 pnpm dev             # http://127.0.0.1:9100 — hot bundle, no build step
-pnpm test            # 1023 unit tests
+pnpm test            # 1025 unit tests
 pnpm test:coverage   # the same, with line coverage over the validator modules
 pnpm test:e2e        # builds, then 299 assertions against the built file, offline, in Chrome
 pnpm test:roundtrip  # 88 checks by python-cryptography and OpenSSL, sharing no code with the page
@@ -184,8 +184,9 @@ Corepack; on Node 25 and later, install it first
 | Google Chrome | 158.0.8127.88 | stated here; the browser suite drives it through Playwright 1.65.0 |
 
 The browser suite (`pnpm test:e2e`) runs Chrome from its macOS path,
-`/Applications/Google Chrome.app`. Where Chrome isn't there, it prints `SKIP` and
-does not run.
+`/Applications/Google Chrome.app`, or the Chrome or Chromium binary named by
+`A2A_CHROME_PATH` (on Linux, say). It fails closed: where it finds no browser, it
+says `browser checks NOT RUN` and fails, so `pnpm test:all` fails too.
 
 `pnpm test` regenerates its certificate fixtures with OpenSSL first. Keys and
 certificates are **never committed**, even as test data.
@@ -223,7 +224,7 @@ page-level control does.
 
 ## Testing
 
-1023 unit tests, 299 end-to-end assertions, 88 round-trip checks. Line coverage
+1025 unit tests, 299 end-to-end assertions, 88 round-trip checks. Line coverage
 of the validator modules is 97.8%, with 99.3% of functions exercised. The page
 module is measured by the browser suite instead. The tests that matter most are **differential**:
 

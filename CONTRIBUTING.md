@@ -41,9 +41,16 @@ can't be merged until the commit is signed off.
 ## Before you open a pull request
 
 ```
-pnpm install
+corepack enable
+pnpm install --frozen-lockfile
 pnpm test:all
 ```
+
+Use pnpm, not the npm client: the pinned dependency overrides live in
+`pnpm-workspace.yaml`, which the npm client does not read. `package.json` pins
+the pnpm version, and `corepack enable` makes `pnpm` run that version. Node 22
+and 24 ship Corepack; on Node 25 and later, install it first
+([Corepack's instructions](https://github.com/nodejs/corepack#readme)).
 
 The suite must pass. A fix comes with a test that fails before it and passes
 after.

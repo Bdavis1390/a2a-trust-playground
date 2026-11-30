@@ -122,7 +122,7 @@ draft defines is JCS ([RFC 8785](https://www.rfc-editor.org/info/rfc8785)), and
 §11.5 specifies one canonical form for signatures and audit entries alike. JCS
 sorts by UTF-16 code unit, which is JavaScript's native ordering, and emits raw
 UTF-8, which is what `JSON.stringify` already produces — so the module is short.
-Verified against 15 vectors transcribed from RFC 8785 and 8 differential vectors
+Verified against 15 vectors transcribed from RFC 8785 and 9 differential vectors
 computed by Python, with the one case where the two schemes legitimately
 disagree asserted against the RFC only.
 
@@ -153,15 +153,23 @@ anything that does not implement the draft**:
 ## Running it
 
 ```bash
-pnpm install
+corepack enable                  # once: runs the pnpm version package.json pins
+pnpm install --frozen-lockfile
 pnpm dev             # http://127.0.0.1:9100 — hot bundle, no build step
-pnpm test            # 701 unit tests
+pnpm test            # 1023 unit tests
 pnpm test:coverage   # the same, with line coverage over the validator modules
-pnpm test:e2e        # builds, then 229 assertions against the built file, offline, in Chrome
-pnpm test:roundtrip  # 70 checks by python-cryptography and OpenSSL, sharing no code with the page
+pnpm test:e2e        # builds, then 299 assertions against the built file, offline, in Chrome
+pnpm test:roundtrip  # 88 checks by python-cryptography and OpenSSL, sharing no code with the page
 pnpm test:all        # all three
 pnpm build           # dist/a2a.html — one self-contained file
 ```
+
+**Use pnpm, not the npm client.** The pinned dependency overrides live in
+`pnpm-workspace.yaml`, which the npm client does not read, so its install
+resolves a different tree or fails. `package.json` pins the exact pnpm version
+(`packageManager`), and Corepack runs it. Node 22 and 24 ship Corepack; on
+Node 25 and later, install it first
+([Corepack's instructions](https://github.com/nodejs/corepack#readme)).
 
 `pnpm test` regenerates its certificate fixtures with OpenSSL first. Keys and
 certificates are **never committed**, even as test data.
@@ -199,10 +207,9 @@ page-level control does.
 
 ## Testing
 
-701 unit tests, 229 end-to-end assertions, 70 round-trip checks. Line coverage
-of the validator modules is 99.8% with every function exercised; what remains
-is four guards no input can reach. The page module is measured by the browser
-suite instead. The tests that matter most are **differential**:
+1023 unit tests, 299 end-to-end assertions, 88 round-trip checks. Line coverage
+of the validator modules is 97.8%, with 99.3% of functions exercised. The page
+module is measured by the browser suite instead. The tests that matter most are **differential**:
 
 - **Conformance to RFC 8785, not to another codebase.** The canonicalization
   oracle is the RFC, with Python used as an independent second implementation

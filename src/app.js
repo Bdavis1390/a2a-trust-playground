@@ -972,7 +972,7 @@ const SABOTAGE = [
       const attested = await registry.attest(templateOf(childOf(d)));
       const parent = templateOf(parentOf(d));
       const nonce = newNonce();
-      const stale = new Date(Date.now() - FRESHNESS_WINDOW_MS - 1000).toISOString();
+      const stale = new Date(registry.now.getTime() - FRESHNESS_WINDOW_MS - 1000).toISOString();
       try { await registry.spawn({ attested, parent, nonce, requestedAt: stale }); } catch { /* refused, and spent */ }
       await registry.spawn({ attested, parent, nonce }); } }, // the replay
   { phase: 'REGISTRY', label: 'Policy withdraws the spawn target', section: '10.2', registry: true, apply: async (d) => {
@@ -1004,12 +1004,14 @@ const SABOTAGE = [
   { phase: 'REGISTRY', label: 'Stale spawn timestamp (61 s)', section: '19.2', registry: true, apply: async (d) => {
       const registry = await Registry.fromDocument(d);
       const attested = await registry.attest(templateOf(childOf(d)));
-      const at = new Date(Date.now() - FRESHNESS_WINDOW_MS - 1000).toISOString();
+      // The Registry's own clock, not the wall clock after the attest: the offset
+      // is then exactly 61.0 s on any host, however slow (§19.2 compares to it).
+      const at = new Date(registry.now.getTime() - FRESHNESS_WINDOW_MS - 1000).toISOString();
       await registry.spawn({ attested, parent: templateOf(parentOf(d)), requestedAt: at }); } },
   { phase: 'REGISTRY', label: 'Future spawn timestamp (61 s)', section: '19.2', registry: true, apply: async (d) => {
       const registry = await Registry.fromDocument(d);
       const attested = await registry.attest(templateOf(childOf(d)));
-      const at = new Date(Date.now() + FRESHNESS_WINDOW_MS + 1000).toISOString();
+      const at = new Date(registry.now.getTime() + FRESHNESS_WINDOW_MS + 1000).toISOString();
       await registry.spawn({ attested, parent: templateOf(parentOf(d)), requestedAt: at }); } },
 
   // ── IDENTITY: the certificates themselves ────────────────────────────────

@@ -156,7 +156,7 @@ anything that does not implement the draft**:
 corepack enable                  # once: runs the pnpm version package.json pins
 pnpm install --frozen-lockfile
 pnpm dev             # http://127.0.0.1:9100 — hot bundle, no build step
-pnpm test            # 1025 unit tests
+pnpm test            # 1031 unit tests
 pnpm test:coverage   # the same, with line coverage over the validator modules
 pnpm test:e2e        # builds, then 299 assertions against the built file, offline, in Chrome
 pnpm test:roundtrip  # 88 checks by python-cryptography and OpenSSL, sharing no code with the page
@@ -180,7 +180,7 @@ Corepack; on Node 25 and later, install it first
 | Every npm package | exact | `package.json`, `pnpm-workspace.yaml` overrides, `pnpm-lock.yaml` |
 | Python | 3.15.2 | stated here |
 | python-cryptography | 50.0.2 | `scripts/requirements.txt` (`python3 -m pip install -r scripts/requirements.txt`) |
-| OpenSSL | 4.1.0 | stated here (the fixtures and the round-trip shell out to `openssl`) |
+| OpenSSL | 4.1.0; **3.5 or later required** | the fixture script checks and refuses anything older (or LibreSSL); the fixtures and the round-trip shell out to `openssl` |
 | Google Chrome | 158.0.8127.88 | stated here; the browser suite drives it through Playwright 1.65.0 |
 
 The browser suite (`pnpm test:e2e`) runs Chrome from its macOS path,
@@ -224,7 +224,7 @@ page-level control does.
 
 ## Testing
 
-1025 unit tests, 299 end-to-end assertions, 88 round-trip checks. Line coverage
+1031 unit tests, 299 end-to-end assertions, 88 round-trip checks. Line coverage
 of the validator modules is 97.8%, with 99.3% of functions exercised. The page
 module is measured by the browser suite instead. The tests that matter most are **differential**:
 

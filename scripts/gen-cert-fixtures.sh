@@ -35,6 +35,26 @@
 
 set -eu
 
+# A supported OpenSSL, checked before anything is touched. Fails closed: 3.0
+# reached end of life on 2026-09-07, and LibreSSL (macOS's /usr/bin/openssl) is
+# a different implementation. Tested with OpenSSL 4.1.0; see README.md.
+OPENSSL_MIN="3.5"
+openssl_version=$(openssl version 2>/dev/null) || openssl_version="no openssl on PATH"
+ossl_name=$(printf '%s\n' "$openssl_version" | awk '{print $1}')
+ossl_num=$(printf '%s\n' "$openssl_version" | awk '{print $2}')
+ossl_major=$(printf '%s\n' "$ossl_num" | cut -d. -f1 | tr -cd '0-9')
+ossl_minor=$(printf '%s\n' "$ossl_num" | cut -d. -f2 | tr -cd '0-9')
+if [ "$ossl_name" != "OpenSSL" ] || [ -z "$ossl_major" ] || [ -z "$ossl_minor" ] \
+   || [ "$ossl_major" -lt 3 ] || { [ "$ossl_major" -eq 3 ] && [ "$ossl_minor" -lt 5 ]; }; then
+  echo "OpenSSL $OPENSSL_MIN+ required, found: $openssl_version; see README.md (Tested with)" >&2
+  exit 1
+fi
+
+# Edit a generated config in place, the same with GNU and BSD sed.
+edit_cnf () { # $1 sed script, $2 file
+  sed "$1" "$2" > "$2.tmp" && mv "$2.tmp" "$2"
+}
+
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT="$ROOT/tests/fixtures/certs"
 # §17.1 — Private Enterprise Number 67648, every arc within 64 bits.
@@ -211,7 +231,7 @@ issue draft03-agent "$AGENT_A" ec256 draft03.cnf
 
 # A LEAF that asserts it is a certificate authority.
 leaf_cnf ca-true-leaf.cnf "$TEMPLATE_A"
-sed -i '' 's/^basicConstraints=.*/basicConstraints=critical,CA:TRUE/; s/^keyUsage=.*/keyUsage=critical,keyCertSign,cRLSign,digitalSignature/' ca-true-leaf.cnf
+edit_cnf 's/^basicConstraints=.*/basicConstraints=critical,CA:TRUE/; s/^keyUsage=.*/keyUsage=critical,keyCertSign,cRLSign,digitalSignature/' ca-true-leaf.cnf
 issue ca-true-leaf "$AGENT_A" ec256 ca-true-leaf.cnf
 
 # A leaf signed with SHA-1. The key is fine; the DIGEST is the broken part.
@@ -220,18 +240,18 @@ DIGEST=sha256
 
 # A leaf carrying no basicConstraints at all — it does not say what it is.
 leaf_cnf no-bc-leaf.cnf "$TEMPLATE_A"
-sed -i '' '/^basicConstraints=/d' no-bc-leaf.cnf
+edit_cnf '/^basicConstraints=/d' no-bc-leaf.cnf
 issue no-bc-leaf "$AGENT_A" ec256 no-bc-leaf.cnf
 
 # An agent asserting keyCertSign with CA:FALSE — §7.1 refuses it independently
 # of basicConstraints.
 leaf_cnf keycertsign-leaf.cnf "$TEMPLATE_A"
-sed -i '' 's/^keyUsage=.*/keyUsage=critical,digitalSignature,keyCertSign/' keycertsign-leaf.cnf
+edit_cnf 's/^keyUsage=.*/keyUsage=critical,digitalSignature,keyCertSign/' keycertsign-leaf.cnf
 issue keycertsign-leaf "$AGENT_A" ec256 keycertsign-leaf.cnf
 
 # keyUsage not critical.
 leaf_cnf noncrit-ku-leaf.cnf "$TEMPLATE_A"
-sed -i '' 's/^keyUsage=.*/keyUsage=digitalSignature/' noncrit-ku-leaf.cnf
+edit_cnf 's/^keyUsage=.*/keyUsage=digitalSignature/' noncrit-ku-leaf.cnf
 issue noncrit-ku-leaf "$AGENT_A" ec256 noncrit-ku-leaf.cnf
 
 # A serial number of one octet (§7.1 requires 64 bits of randomness).
@@ -243,7 +263,7 @@ rm -f short-serial.csr
 
 # No cRLDistributionPoints and no OCSP (§14.4).
 leaf_cnf no-cdp-leaf.cnf "$TEMPLATE_A"
-sed -i '' '/^crlDistributionPoints=/d' no-cdp-leaf.cnf
+edit_cnf '/^crlDistributionPoints=/d' no-cdp-leaf.cnf
 issue no-cdp-leaf "$AGENT_A" ec256 no-cdp-leaf.cnf
 
 # An ordinary client certificate: conformant in every way except that it

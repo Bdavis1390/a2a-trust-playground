@@ -46,11 +46,15 @@ pnpm install --frozen-lockfile
 pnpm test:all
 ```
 
-Use pnpm, not the npm client: the pinned dependency overrides live in
-`pnpm-workspace.yaml`, which the npm client does not read. `package.json` pins
-the pnpm version, and `corepack enable` makes `pnpm` run that version. Node 22
-and 24 ship Corepack; on Node 25 and later, install it first
-([Corepack's instructions](https://github.com/nodejs/corepack#readme)).
+Use Node 24 (`.node-version` pins 24.22.3) and pnpm, not the npm client: the
+pinned dependency overrides live in `pnpm-workspace.yaml`, which the npm client
+does not read. `package.json` pins the pnpm version, and `corepack enable` makes
+`pnpm` run that version. Node 24 ships Corepack; on Node 25 and later, install it
+first ([Corepack's instructions](https://github.com/nodejs/corepack#readme)).
+
+The round-trip checks also need Python with `scripts/requirements.txt`
+installed, and OpenSSL; the browser checks need Google Chrome. The README's
+"Tested with" table lists the exact versions.
 
 The suite must pass. A fix comes with a test that fails before it and passes
 after.

@@ -167,9 +167,25 @@ pnpm build           # dist/a2a.html — one self-contained file
 **Use pnpm, not the npm client.** The pinned dependency overrides live in
 `pnpm-workspace.yaml`, which the npm client does not read, so its install
 resolves a different tree or fails. `package.json` pins the exact pnpm version
-(`packageManager`), and Corepack runs it. Node 22 and 24 ship Corepack; on
-Node 25 and later, install it first
+(`packageManager`), and Corepack runs it. Node 24, the pinned version, ships
+Corepack; on Node 25 and later, install it first
 ([Corepack's instructions](https://github.com/nodejs/corepack#readme)).
+
+**Tested with**, every version exact:
+
+| Tool | Version | Pinned in |
+|---|---|---|
+| Node.js | 24.22.3 | `.node-version` (`engines`: 24.x) |
+| pnpm | 11.8.0 | `package.json` `packageManager`, with its sha512 |
+| Every npm package | exact | `package.json`, `pnpm-workspace.yaml` overrides, `pnpm-lock.yaml` |
+| Python | 3.15.2 | stated here |
+| python-cryptography | 50.0.2 | `scripts/requirements.txt` (`python3 -m pip install -r scripts/requirements.txt`) |
+| OpenSSL | 4.1.0 | stated here (the fixtures and the round-trip shell out to `openssl`) |
+| Google Chrome | 158.0.8127.88 | stated here; the browser suite drives it through Playwright 1.65.0 |
+
+The browser suite (`pnpm test:e2e`) runs Chrome from its macOS path,
+`/Applications/Google Chrome.app`. Where Chrome isn't there, it prints `SKIP` and
+does not run.
 
 `pnpm test` regenerates its certificate fixtures with OpenSSL first. Keys and
 certificates are **never committed**, even as test data.

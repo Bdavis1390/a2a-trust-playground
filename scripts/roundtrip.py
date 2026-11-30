@@ -48,7 +48,7 @@ try:
     from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa, ed25519
     from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 except ImportError as e:  # pragma: no cover
-    sys.exit(f"python-cryptography is required for the round-trip oracle: {e}")
+    sys.exit(f"python-cryptography is required for the round-trip oracle: {e} (install scripts/requirements.txt)")
 
 EXPORT = Path(__file__).parent.parent / "dist" / "roundtrip-export.json"
 TEMPLATE_OID = x509.ObjectIdentifier("1.3.6.1.4.1.67648.1")

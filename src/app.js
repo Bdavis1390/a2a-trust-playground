@@ -883,6 +883,13 @@ function showIssuanceRefusal(deny, tested = null) {
 // ── Sabotage ──────────────────────────────────────────────────────────────
 // The document manipulations live in scenarios.js so the unit tests exercise
 // the exact code these buttons run, rather than a parallel copy of it.
+//
+// Time, in every card: a time the Registry compares comes from the Registry's
+// own clock (registry.now, or the one `now` the card hands it), read once and
+// never from a second read of the system clock, so a slow host cannot move a
+// boundary case. The relying party compares with its own clock when Validate
+// runs (§8.4). Display-only stamps (the footer year, generated_at, "(page
+// clock)") compare nothing.
 
 /**
  * Modifications the draft ALLOWS. Every other button here produces a refusal,
@@ -1089,7 +1096,10 @@ const SABOTAGE = [
       delete d.grant;
       return 'chain[2].cert_pem'; } },
   { phase: 'GRANT', label: 'Expired grant', section: '13.2', apply: async (d) => {
-      await spawnAcrossOrganizations(d, { issued_at: new Date(Date.now() - 7200_000).toISOString(), ttl_seconds: 3600 });
+      // Issued two hours before the Registry's clock, valid for one: the
+      // Registry that issues the child gets the same `now`.
+      const now = new Date();
+      await spawnAcrossOrganizations(d, { issued_at: new Date(now.getTime() - 7200_000).toISOString(), ttl_seconds: 3600 }, { now });
       return 'grant.body.issued_at'; } },
   { phase: 'GRANT', label: 'Grant exceeds the template', section: '13.2', apply: async (d) => {
       await spawnAcrossOrganizations(d, { allowed_scopes: ['read:events', 'admin:all'] });
@@ -1190,7 +1200,9 @@ const SABOTAGE = [
   { phase: 'AUTHORITY', label: 'Tamper with the policy body', section: '11.3', apply: async (d) => {
       // An attacker who edits a stored policy also recomputes its content hash —
       // a hash is not a secret. What they CANNOT do is re-sign.
-      d.policy.body.issued_at = new Date(Date.now() + 86_400_000).toISOString();
+      // A day after the policy's own issued_at: derived from the document, so
+      // no clock is read at all.
+      d.policy.body.issued_at = new Date(Date.parse(d.policy.body.issued_at) + 86_400_000).toISOString();
       d.policy.content_hash = await contentHash(d.policy.body);
       return 'policy.body.issued_at'; } },
   { phase: 'AUTHORITY', label: 'Replay an old policy, bump version', section: '11.6', apply: (d) => {

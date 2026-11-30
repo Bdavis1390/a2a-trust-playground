@@ -17,6 +17,7 @@ import { mintChain } from '../src/mint.js';
 import { toPem } from '../src/mint.js';
 import { Extension } from 'pkijs';
 import { replaceExtension, resign } from './support/cert-surgery.js';
+import { opensslName } from './support/openssl-name.js';
 import { templateFor } from '../src/defaults.js';
 
 const dir = fileURLToPath(new URL('./fixtures/certs/', import.meta.url));
@@ -91,7 +92,10 @@ describe('fields agree with OpenSSL', () => {
     expect(d.subject.attributes.map((a) => a.name)).toEqual(['C', 'O', 'OU', 'CN']);
     expect(d.common_name).toBe(A);
     expect(d.issuer_common_name).toBe('A2A-Trust-Playground-CA');
-    expect(x509('agent-a.crt', '-subject')).toContain('C=US');
+    // OpenSSL agrees, component by component (not by its display format,
+    // which differs between OpenSSL versions).
+    expect(opensslName(dir + 'agent-a.crt').map((rdn) => rdn.map(({ name, value }) => [name, value])))
+      .toEqual(d.subject.attributes.map(({ name, value }) => [[name, value]]));
   });
   it('signature algorithm', async () => {
     expect((await describeCertificate(read('agent-a.crt'))).signature.algorithm).toBe('ecdsa-with-SHA256');

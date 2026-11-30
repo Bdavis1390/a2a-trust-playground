@@ -14,6 +14,7 @@ import {
   FRESHNESS_WINDOW_MS, CRL_URI, OWNER_COMMON_NAME,
 } from '../src/mint.js';
 import { templateFor } from '../src/defaults.js';
+import { opensslName } from './support/openssl-name.js';
 import {
   validateCertificate, validateAnchor, parseCertificate, parseTemplateExtension, parseSpawnExtension,
   publicKeyInfo, normalizeOid,
@@ -110,9 +111,12 @@ describe('OpenSSL and the minted certificates', () => {
     expect(verify('owner.crt')).toMatch(/: OK/);
   });
   it('encodes the DN as a sequence of RDNs, not one multi-valued RDN', () => {
-    const subj = execFileSync('openssl', ['x509', '-in', join(dir, 'a.crt'), '-noout', '-subject'], { encoding: 'utf8' });
-    expect(subj).toMatch(/C=US, O=PhalanxAI A2A Playground, OU=DEMO ONLY - NOT FOR PRODUCTION, CN=/);
-    expect(subj).not.toContain(' + ');
+    // Compared by OpenSSL's parsed components, not its display format, which
+    // differs between OpenSSL versions.
+    const rdns = opensslName(join(dir, 'a.crt'));
+    expect(rdns.every((rdn) => rdn.length === 1), 'a multi-valued RDN').toBe(true);
+    expect(rdns.map(([a]) => a.name)).toEqual(['C', 'O', 'OU', 'CN']);
+    expect(rdns.slice(0, 3).map(([a]) => a.value)).toEqual(['US', 'PhalanxAI A2A Playground', 'DEMO ONLY - NOT FOR PRODUCTION']);
   });
   it('reads the Agent Template extension bytes as the JCS the validator canonicalizes', () => {
     const text = execFileSync('openssl', ['x509', '-in', join(dir, 'a.crt'), '-noout', '-text'], { encoding: 'utf8' });

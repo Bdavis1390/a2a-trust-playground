@@ -2,7 +2,7 @@
   "draft": "draft-tonyai-a2a-trust-04",
   "generated_at": "2026-11-30T21:02:22.963Z",
   "note": "Validate as of generated_at. No private keys are included.",
-  "description": "Grant revocation and delegated requests (§13.4, §10.6) with explicit revocation-state refresh, fresh DPoP proofs and unchanged tokens; unrelated parent remains authorized. Does not measure propagation delay.",
+  "description": "Grant revocation and delegated requests (§13.4, §10.6) with explicit revocation-state refresh, fresh DPoP proofs and unchanged tokens; the parent remains authorized because it was not issued under the revoked grant. Does not measure propagation delay.",
   "relying_party": {
     "trust_anchor": "-----BEGIN CERTIFICATE-----\nMIICpzCCAk6gAwIBAgIUAMQn+aeiUVifYoDTwMW72Rq3S28wCgYIKoZIzj0EAwIw\nezELMAkGA1UEBgwCVVMxITAfBgNVBAoMGFBoYWxhbnhBSSBBMkEgUGxheWdyb3Vu\nZDEnMCUGA1UECwweREVNTyBPTkxZIC0gTk9UIEZPUiBQUk9EVUNUSU9OMSAwHgYD\nVQQDDBdBMkEtVHJ1c3QtUGxheWdyb3VuZC1DQTAeFw0yNjExMzAyMTAyMjJaFw0y\nNjEyMDEyMTAyMjJaMHsxCzAJBgNVBAYMAlVTMSEwHwYDVQQKDBhQaGFsYW54QUkg\nQTJBIFBsYXlncm91bmQxJzAlBgNVBAsMHkRFTU8gT05MWSAtIE5PVCBGT1IgUFJP\nRFVDVElPTjEgMB4GA1UEAwwXQTJBLVRydXN0LVBsYXlncm91bmQtQ0EwWTATBgcq\nhkjOPQIBBggqhkjOPQMBBwNCAAQLxVE65w5klEtRBmBasq88Cpn/uf9sd242LfYA\nJrkgftqlE9JMc3gbYbdsZ3RaNgJhgrF7YF38GLWeXNn2OSiDo4GvMIGsMBIGA1Ud\nEwEB/wQIMAYBAf8CAQAwDgYDVR0PAQH/BAQDAgAGMIGFBgNVHR4BAf8EezB5oHcw\nXaRbMFkxCzAJBgNVBAYMAlVTMSEwHwYDVQQKDBhQaGFsYW54QUkgQTJBIFBsYXln\ncm91bmQxJzAlBgNVBAsMHkRFTU8gT05MWSAtIE5PVCBGT1IgUFJPRFVDVElPTjAK\nggguaW52YWxpZDAKgQguaW52YWxpZDAKBggqhkjOPQQDAgNHADBEAiBLKeUATHcy\npgluZxzF8mQZSOmMVuHqs/YfF9z6bYXRGwIgEdP2LmdlvdmFwzZ4OZ7gNk4LnCC9\nNuvTGAzq1TAL3X4=\n-----END CERTIFICATE-----\n",
     "audience": "https://rp.a2a-playground.invalid",

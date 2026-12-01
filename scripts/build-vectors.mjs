@@ -384,7 +384,7 @@ export async function buildVectors({ now = new Date() } = {}) {
   catch (e) { spawnError = e.code; }
   if (spawnError !== 'ERR_GRANT_REVOKED') throw new Error(`grant transition: new spawn returned ${spawnError}`);
   files['11-grant-revocation-delegation.json'] = {
-    description: 'Grant revocation and delegated requests (§13.4, §10.6) with explicit revocation-state refresh, fresh DPoP proofs and unchanged tokens; unrelated parent remains authorized. Does not measure propagation delay.',
+    description: 'Grant revocation and delegated requests (§13.4, §10.6) with explicit revocation-state refresh, fresh DPoP proofs and unchanged tokens; the parent remains authorized because it was not issued under the revoked grant. Does not measure propagation delay.',
     relying_party: grantConfig, grant_id: grantId,
     before: { document: before, requests: priorRequests },
     transition: { action: 'revoke_grant', expected_revoked_serials: [childSerial], unaffected_serial: parentSerial },

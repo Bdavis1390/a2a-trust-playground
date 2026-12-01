@@ -22,6 +22,13 @@ stops the run.
   Token and a DPoP proof to the relying party the file configures; requests in one
   case reach the same relying party in order (§10.6).
 
+- **Grant revocation and delegation** (`11`). Process before.requests in order
+  using before.document.crl, then explicitly replace the relying party's CRL
+  with after.document.crl (retaining its proof replay state), then process
+  after.requests. Each request has its expected result; the transition lists
+  affected certificate serials and the Registry's expected new-spawn refusal.
+  This does not test revocation propagation latency.
+
 ## Use
 
 1. **Canonicalization:** your JCS of each `body` and extension must equal the
@@ -58,6 +65,7 @@ the earlier rules.
 | `08-time-of-attestation.json` | revoked after the attestation, not for key compromise; revoked before the attestation; key compromise, invalidity date after the attestation; key compromise, invalidity date at the attestation; key compromise with no invalidity date |
 | `09-registry.json` | a new template with a DELETED Subject; a certificate for a DELETED template's last key; a renewal from an attestation the current rules refuse |
 | `10-delegated-requests.json` | a valid bound token; a token presented by a different agent; a replayed proof; alg none; a token outliving its certificate |
+| `11-grant-revocation-delegation.json` | valid parent and child before grant revocation; revoked child refused and parent accepted after CRL refresh; new spawn under revoked grant refused |
 
 No private key is included; none is needed to verify. Generated 2026-11-24T17:48:06.656Z.
 Every run mints fresh keys, so the files change on every run and are checked in as

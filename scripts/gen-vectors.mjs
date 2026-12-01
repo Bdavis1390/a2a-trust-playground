@@ -59,6 +59,13 @@ stops the run.
   Token and a DPoP proof to the relying party the file configures; requests in one
   case reach the same relying party in order (§10.6).
 
+- **Grant revocation and delegation** (\`11\`). Process before.requests in order
+  using before.document.crl, then explicitly replace the relying party's CRL
+  with after.document.crl (retaining its proof replay state), then process
+  after.requests. Each request has its expected result; the transition lists
+  affected certificate serials and the Registry's expected new-spawn refusal.
+  This does not test revocation propagation latency.
+
 ## Use
 
 1. **Canonicalization:** your JCS of each \`body\` and extension must equal the
